@@ -2,13 +2,13 @@
 
 import { useActionState } from "react";
 import { loginAction, type FormState } from "@/lib/auth/actions";
-import { Alert, Field, SubmitButton } from "@/components/ui";
+import { ActionForm, Alert, Field, SubmitButton } from "@/components/ui";
 
 export function LoginForm() {
-  const [state, formAction] = useActionState<FormState, FormData>(loginAction, {});
+  const [state, formAction, pending] = useActionState<FormState, FormData>(loginAction, {});
 
   return (
-    <form action={formAction} className="space-y-5 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <ActionForm action={formAction} pending={pending} className="space-y-5 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
       <Field
         label="Mobile number"
         name="mobile"
@@ -31,6 +31,6 @@ export function LoginForm() {
       />
       <Alert kind="error">{state.error}</Alert>
       <SubmitButton pendingText="Logging in…">Log in</SubmitButton>
-    </form>
+    </ActionForm>
   );
 }

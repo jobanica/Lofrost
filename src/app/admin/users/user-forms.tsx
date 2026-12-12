@@ -2,13 +2,22 @@
 
 import { useActionState, useState } from "react";
 import type { FormState } from "@/lib/auth/actions";
-import { Alert, Field, Select, SubmitButton } from "@/components/ui";
+import { ActionForm, Alert, Field, Select, SubmitButton } from "@/components/ui";
 import { createUserAction, resetPinAction, setUserActiveAction } from "./actions";
 
 export function CreateUserForm() {
-  const [state, formAction] = useActionState<FormState, FormData>(createUserAction, {});
+  // Keep typed values on error; start a blank form after a successful create.
+  const [state, formAction, pending] = useActionState<FormState & { round?: number }, FormData>(async (prev, fd) => {
+    const result = await createUserAction(prev, fd);
+    return { ...result, round: (prev.round ?? 0) + (result.success ? 1 : 0) };
+  }, {});
   return (
-    <form action={formAction} className="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200">
+    <ActionForm
+      key={state.round ?? 0}
+      action={formAction}
+      pending={pending}
+      className="space-y-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200"
+    >
       <Select label="Type of account" name="role" defaultValue="partner" required>
         <option value="partner">Partner (store owner)</option>
         <option value="staff">Staff (rider / collector)</option>
@@ -29,7 +38,7 @@ export function CreateUserForm() {
       <Alert kind="error">{state.error}</Alert>
       <Alert kind="success">{state.success}</Alert>
       <SubmitButton pendingText="Creating…">Create account</SubmitButton>
-    </form>
+    </ActionForm>
   );
 }
 

@@ -1,0 +1,211 @@
+// Form validation for admin master data. Inputs are the raw strings from a FormData; outputs are
+// DB-ready values (money in centavos, mobile in E.164, nulls for empty optionals).
+import { z } from "zod";
+import { parsePesoToCentavos } from "./money";
+import { normalizeMobile } from "./phone";
+import { isIsoDate } from "./dates";
+import { COLLECTION_FREQUENCY, keysOf, MACHINE_STATUS, PARTNER_STATUS, PAYMENT_PREFERENCE, PRODUCT_CATEGORY } from "./labels";
+
+const emptyToNull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
+
+const requiredText = (label: string, max = 200) =>
+  z
+    .string({ error: `Enter the ${label}.` })
+    .trim()
+    .min(1, `Enter the ${label}.`)
+    .max(max, `The ${label} is too long.`);
+
+const optionalText = (max = 1000) =>
+  z.preprocess(emptyToNull, z.string().trim().max(max).nullable().default(null));
+
+const optionalUuid = z.preprocess(emptyToNull, z.uuid().nullable().default(null));
+
+const peso = (label: string) =>
+  z.string({ error: `Enter the ${label}.` }).transform((v, ctx) => {
+    const c = parsePesoToCentavos(v);
+    if (c === null) {
+      ctx.addIssue({ code: "custom", message: `Enter the ${label} in pesos, e.g. 380 or 380.50.` });
+      return z.NEVER;
+    }
+    return c;
+  });
+
+const isoDate = (label: string) =>
+  z.string({ error: `Enter the ${label}.` }).refine(isIsoDate, `Enter a valid ${label}.`);
+
+const wholeNumber = (label: string, min: number, max: number) =>
+  z.coerce
+    .number({ error: `Enter the ${label}.` })
+    .int(`The ${label} must be a whole number.`)
+    .min(min, `The ${label} must be at least ${min}.`)
+    .max(max, `The ${label} must be at most ${max}.`);
+
+const checkbox = z.preprocess((v) => v === "on" || v === "true", z.boolean());
+
+const coordinate = (label: string, limit: number) =>
+  z.preprocess(
+    emptyToNull,
+    z.coerce
+      .number({ error: `Enter a valid ${label}.` })
+      .min(-limit, `Enter a valid ${label}.`)
+      .max(limit, `Enter a valid ${label}.`)
+      .transform((n) => Math.round(n * 1e6) / 1e6)
+      .nullable()
+      .default(null),
+  );
+
+const enumOf = <T extends Record<string, string>>(labels: T, label: string) =>
+  z.enum(keysOf(labels) as [Extract<keyof T, string>, ...Extract<keyof T, string>[]], {
+    error: `Choose the ${label}.`,
+  });
+
+/** Formats the first validation problem as a sentence for the form. */
+export function firstError(error: z.ZodError): string {
+  return error.issues[0]?.message ?? "Please check the form.";
+}
+
+// ---------------------------------------------------------------------------------------------
+// Partners
+// ---------------------------------------------------------------------------------------------
+export const partnerSchema = z
+  .object({
+    id: z.uuid(),
+    store_name: requiredText("store name"),
+    owner_name: requiredText("owner's name"),
+    mobile: z.preprocess(emptyToNull, z.string().nullable().default(null)).transform((v, ctx) => {
+      if (v === null) return null;
+      const m = normalizeMobile(v);
+      if (!m) {
+        ctx.addIssue({ code: "custom", message: "Enter a valid mobile number, e.g. 0917 123 4567." });
+        return z.NEVER;
+      }
+      return m;
+    }),
+    address: optionalText(500),
+    barangay: optionalText(100),
+    latitude: coordinate("latitude", 90),
+    longitude: coordinate("longitude", 180),
+    store_photo_path: optionalText(300),
+    status: enumOf(PARTNER_STATUS, "status"),
+    payment_preference: enumOf(PAYMENT_PREFERENCE, "payment method"),
+    collection_frequency: enumOf(COLLECTION_FREQUENCY, "collection schedule"),
+    collection_interval_days: z.preprocess(emptyToNull, z.unknown().nullable().default(null)),
+    collection_weekday: z.preprocess(emptyToNull, z.unknown().nullable().default(null)),
+    collection_anchor_date: isoDate("collection start date"),
+    assigned_collector_id: optionalUuid,
+    route_id: optionalUuid,
+    profile_id: optionalUuid,
+    notes: optionalText(1000),
+  })
+  .transform((p, ctx) => {
+    if ((p.latitude === null) !== (p.longitude === null)) {
+      ctx.addIssue({ code: "custom", message: "Enter both latitude and longitude, or leave both empty." });
+      return z.NEVER;
+    }
+
+    let interval: number | null = null;
+    let weekday: number | null = null;
+    if (p.collection_frequency === "custom_interval") {
+      const parsed = wholeNumber("number of days between collections", 1, 60).safeParse(p.collection_interval_days);
+      if (!parsed.success) {
+        ctx.addIssue({ code: "custom", message: firstError(parsed.error) });
+        return z.NEVER;
+      }
+      interval = parsed.data;
+    }
+    if (p.collection_frequency === "weekly") {
+      const parsed = wholeNumber("collection day", 1, 7).safeParse(p.collection_weekday);
+      if (!parsed.success) {
+        ctx.addIssue({ code: "custom", message: "Choose the collection day." });
+        return z.NEVER;
+      }
+      weekday = parsed.data;
+    }
+    return { ...p, collection_interval_days: interval, collection_weekday: weekday };
+  });
+export type PartnerInput = z.infer<typeof partnerSchema>;
+
+// ---------------------------------------------------------------------------------------------
+// Routes
+// ---------------------------------------------------------------------------------------------
+export const routeSchema = z.object({
+  id: z.uuid(),
+  name: requiredText("route name", 100),
+  description: optionalText(300),
+  is_active: checkbox,
+});
+
+// ---------------------------------------------------------------------------------------------
+// Products & prices
+// ---------------------------------------------------------------------------------------------
+export const productSchema = z.object({
+  id: z.uuid(),
+  name: requiredText("product name"),
+  category: enumOf(PRODUCT_CATEGORY, "category"),
+  unit: requiredText("unit (pack, box, pc…)", 30),
+  selling_price: peso("selling price"),
+  cost_price: peso("cost price"),
+  photo_path: optionalText(300),
+  is_active: checkbox,
+  low_stock_threshold: wholeNumber("low-stock alert level", 0, 100000),
+  tracks_batches: checkbox,
+});
+
+export const specialPriceSchema = z.object({
+  partner_id: z.uuid(),
+  product_id: z.uuid({ error: "Choose a product." }),
+  price: peso("special price"),
+});
+
+// ---------------------------------------------------------------------------------------------
+// Machines
+// ---------------------------------------------------------------------------------------------
+export const machineSchema = z.object({
+  id: z.uuid(),
+  code: requiredText("machine code", 50),
+  serial_no: optionalText(100),
+  model: requiredText("model", 100),
+  purchase_cost: peso("purchase cost"),
+  notes: optionalText(1000),
+});
+
+export const assignMachineSchema = z.object({
+  machine_id: z.uuid(),
+  partner_id: z.uuid({ error: "Choose the partner." }),
+  start_date: isoDate("start date"),
+  notes: optionalText(500),
+});
+
+export const pullOutSchema = z.object({
+  machine_id: z.uuid(),
+  end_date: isoDate("pull-out date"),
+  new_status: z.enum(["in_warehouse", "under_repair", "retired"], { error: "Choose where the machine goes." }),
+  notes: optionalText(500),
+});
+
+export const machineStatusSchema = z.object({
+  machine_id: z.uuid(),
+  status: enumOf(MACHINE_STATUS, "status").refine((s) => s !== "deployed", "Use Assign to deploy a machine."),
+});
+
+export const maintenanceSchema = z.object({
+  id: z.uuid(),
+  machine_id: z.uuid(),
+  log_date: isoDate("date"),
+  issue: requiredText("issue", 500),
+  action_taken: optionalText(1000).transform((v) => v ?? ""),
+  cost: peso("repair cost"),
+  photo_paths: z.array(z.string().max(300)).max(6, "Up to 6 photos only."),
+});
+
+/** FormData -> plain object; repeated keys listed in `arrays` become arrays. */
+export function formToObject(formData: FormData, arrays: string[] = []): Record<string, unknown> {
+  const out: Record<string, unknown> = {};
+  for (const key of new Set(formData.keys())) {
+    const values = formData.getAll(key).filter((v): v is string => typeof v === "string");
+    out[key] = arrays.includes(key) ? values.filter((v) => v !== "") : values[0];
+  }
+  for (const key of arrays) out[key] ??= [];
+  return out;
+}
+

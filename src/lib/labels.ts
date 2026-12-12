@@ -1,0 +1,58 @@
+// Plain-English labels for database enums.
+
+export const PARTNER_STATUS = {
+  active: "Active",
+  paused: "Paused",
+  pulled_out: "Pulled out",
+} as const;
+export type PartnerStatus = keyof typeof PARTNER_STATUS;
+
+export const PAYMENT_PREFERENCE = {
+  cash_on_delivery: "Cash on delivery",
+  gcash: "GCash",
+} as const;
+export type PaymentPreference = keyof typeof PAYMENT_PREFERENCE;
+
+export const COLLECTION_FREQUENCY = {
+  daily: "Every day",
+  every_2_days: "Every 2 days",
+  weekly: "Once a week",
+  custom_interval: "Every few days (custom)",
+} as const;
+export type CollectionFrequency = keyof typeof COLLECTION_FREQUENCY;
+
+/** ISO weekday numbers: 1 = Monday … 7 = Sunday. */
+export const WEEKDAYS: Record<number, string> = {
+  1: "Monday",
+  2: "Tuesday",
+  3: "Wednesday",
+  4: "Thursday",
+  5: "Friday",
+  6: "Saturday",
+  7: "Sunday",
+};
+
+export const MACHINE_STATUS = {
+  in_warehouse: "In warehouse",
+  deployed: "Deployed",
+  under_repair: "Under repair",
+  retired: "Retired",
+} as const;
+export type MachineStatus = keyof typeof MACHINE_STATUS;
+
+export const PRODUCT_CATEGORY = {
+  premix: "Premix powder",
+  cones: "Cones",
+  cups: "Cups",
+  toppings: "Toppings",
+  other_supplies: "Other supplies",
+} as const;
+export type ProductCategory = keyof typeof PRODUCT_CATEGORY;
+
+export function keysOf<T extends object>(o: T): (keyof T)[] {
+  return Object.keys(o) as (keyof T)[];
+}
+
+/** Badge colours per status. */
+export const PARTNER_STATUS_TONE = { active: "green", paused: "amber", pulled_out: "gray" } as const;
+export const MACHINE_STATUS_TONE = { in_warehouse: "blue", deployed: "green", under_repair: "amber", retired: "gray" } as const;

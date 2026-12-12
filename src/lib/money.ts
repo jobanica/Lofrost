@@ -23,3 +23,9 @@ export function parsePesoToCentavos(input: string): number | null {
   const fraction = Number((match[2] ?? "").padEnd(2, "0"));
   return whole * 100 + fraction;
 }
+
+/** 38050 -> "380.50" (for pre-filling an input; no peso sign, no commas). */
+export function centavosToInput(centavos: number): string {
+  if (!Number.isSafeInteger(centavos) || centavos < 0) throw new RangeError("Invalid centavos");
+  return `${Math.floor(centavos / 100)}.${String(centavos % 100).padStart(2, "0")}`;
+}

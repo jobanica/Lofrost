@@ -144,7 +144,9 @@ Check constraints enforce the frequency/interval/weekday combinations.
 
 Partial unique index: one open assignment per machine (`machine_id where end_date is null`).
 Assign / pull-out done via `assign_machine()` / `end_machine_assignment()` which also set
-`machines.status`.
+`machines.status`. Admins may insert/update the descriptive machine columns directly, but **not**
+`status` (column grants): status changes only through `assign_machine`, `end_machine_assignment`
+and `set_machine_status` (warehouse / repair / retired, never for a deployed machine).
 
 ### `machine_maintenance_logs`
 | Column | Type | Notes |
@@ -187,6 +189,9 @@ Assign / pull-out done via `assign_machine()` / `end_machine_assignment()` which
 | partner_id | uuid → partners | PK (partner_id, product_id) |
 | product_id | uuid → products | |
 | price_centavos | bigint ≥ 0 | overrides `selling_price_centavos` for this partner |
+
+`products` and `product_costs` have no direct INSERT/UPDATE grant: `admin_save_product()` writes
+both rows in one transaction (idempotent by product id), `admin_set_product_active()` hides/shows.
 
 ---
 
@@ -443,7 +448,9 @@ All `SECURITY DEFINER`, `set search_path = ''`, check caller role first, take `p
 | Phase | Function | Does (one transaction) |
 |---|---|---|
 | 1 | `today_ph()`, `current_role()`, `is_admin()`, `is_staff()`, `my_partner_id()`, `staff_can_access_partner(uuid)` | RLS helpers |
-| 2 | `assign_machine`, `end_machine_assignment` | assignment history + machine status |
+| 2 | `assign_machine`, `end_machine_assignment`, `set_machine_status` | assignment history + machine status (done) |
+| 2 | `admin_save_product`, `admin_set_product_active` | product + cost price in one transaction (done) |
+| 2 | trigger `private.check_partner_refs` | partner login must be a partner profile; collector must be active staff (done) |
 | 3 | `place_order(items jsonb, notes, partner_id?)` | prices from DB (special price first), creates order + items. `partner_id` only honoured for admin. |
 | 3 | `cancel_order(order_id, reason)` | partner: only own + `pending` |
 | 4 | `record_stock_in(header, items jsonb)` | stock_in + items + `stock_in` movements |
@@ -469,8 +476,9 @@ RLS **enabled on every table**. `R` = select, `W` = direct insert/update allowed
 | routes | R W | R | — |
 | partners | R W | R where assigned collector, or has a delivery/collection task for them | R own |
 | machines, machine_assignments, machine_maintenance_logs | R W(fn for assignments) | — | — |
-| products | R W | R | R active only |
-| product_costs, order_item_costs | R W | — | — |
+| products | R, fn | R | R active only |
+| product_costs | R, fn | — | — |
+| order_item_costs | R, fn | — | — |
 | partner_prices | R W | — | R own |
 | stock_ins, stock_in_items, inventory_movements | R, fn | — | — |
 | orders, order_items | R, fn | R orders where `rider_id` = me | R own, fn |
