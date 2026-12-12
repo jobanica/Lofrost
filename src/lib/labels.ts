@@ -91,3 +91,10 @@ export const ADJUSTMENT_REASON = {
   count_correction: "Count correction",
 } as const;
 export type AdjustmentReason = keyof typeof ADJUSTMENT_REASON;
+
+export const PAYMENT_STATUS = {
+  pending_verification: "Waiting for LOFROST to check",
+  verified: "Received",
+  rejected: "Rejected",
+} as const;
+export const PAYMENT_METHOD = { cash: "Cash", gcash: "GCash" } as const;

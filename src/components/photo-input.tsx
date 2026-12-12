@@ -5,7 +5,7 @@ import { useRef, useState, type ChangeEvent } from "react";
 import { compressImage } from "@/lib/image";
 import { createClient } from "@/lib/supabase/client";
 
-export type PhotoBucket = "product-photos" | "partner-photos" | "machine-photos";
+export type PhotoBucket = "product-photos" | "partner-photos" | "machine-photos" | "delivery-proofs" | "payment-proofs";
 
 type Photo = { path: string; previewUrl: string | null };
 
@@ -21,6 +21,8 @@ export function PhotoInput({
   initial = [],
   multiple = false,
   max = 6,
+  onChange,
+  addLabel = "Add photo",
 }: {
   label: string;
   name: string;
@@ -29,8 +31,16 @@ export function PhotoInput({
   initial?: Photo[];
   multiple?: boolean;
   max?: number;
+  /** For controlled forms: called with the storage paths whenever they change. */
+  onChange?: (paths: string[]) => void;
+  addLabel?: string;
 }) {
-  const [photos, setPhotos] = useState<Photo[]>(initial);
+  const [photos, setPhotosState] = useState<Photo[]>(initial);
+  const setPhotos = (update: (prev: Photo[]) => Photo[]) => {
+    const next = update(photos);
+    setPhotosState(next);
+    onChange?.(next.map((p) => p.path));
+  };
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -93,7 +103,7 @@ export function PhotoInput({
             onClick={() => inputRef.current?.click()}
             className="flex h-24 min-w-24 items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-white px-3 text-sm font-medium text-brand-700 disabled:opacity-60"
           >
-            {busy ? "Uploading…" : photos.length && !multiple ? "Change photo" : "Add photo"}
+            {busy ? "Uploading…" : photos.length && !multiple ? "Change photo" : addLabel}
           </button>
         ) : null}
       </div>

@@ -4,7 +4,15 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth/session";
 import { createClient } from "@/lib/supabase/server";
-import { cancelOrderSchema, firstError, formToObject, placeOrderSchema } from "@/lib/validation";
+import {
+  assignRiderSchema,
+  cancelOrderSchema,
+  firstError,
+  formToObject,
+  orderStepSchema,
+  placeOrderSchema,
+  updateOrderItemsSchema,
+} from "@/lib/validation";
 import { friendlyDbError } from "@/lib/db-errors";
 import type { FormState } from "@/lib/auth/actions";
 
@@ -54,4 +62,68 @@ export async function cancelOrderAction(_prev: FormState, formData: FormData): P
 
   revalidatePath(user.role === "admin" ? "/admin/orders" : "/partner", "layout");
   return { success: "Order cancelled." };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Admin: move an order along (Phase 5). Each step is one Postgres function.
+// ---------------------------------------------------------------------------------------------
+const STEP_RPC = { confirm: "confirm_order", pack: "pack_order", dispatch: "dispatch_order" } as const;
+const STEP_DONE = {
+  confirm: "Order confirmed.",
+  pack: "Order marked as packed.",
+  dispatch: "Order is out for delivery. Stock has been taken out of the warehouse.",
+} as const;
+
+function revalidateOrder(orderId: string) {
+  revalidatePath(`/admin/orders/${orderId}`);
+  revalidatePath("/admin/orders");
+  revalidatePath("/admin/deliveries");
+}
+
+export async function orderStepAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireRole("admin");
+  const parsed = orderStepSchema.safeParse(formToObject(formData));
+  if (!parsed.success) return { error: firstError(parsed.error) };
+  const { order_id, step, idempotency_key } = parsed.data;
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc(STEP_RPC[step], { p_order_id: order_id, p_idempotency_key: idempotency_key });
+  if (error) return { error: friendlyDbError(error) };
+  revalidateOrder(order_id);
+  return { success: STEP_DONE[step] };
+}
+
+export async function assignRiderAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireRole("admin");
+  const parsed = assignRiderSchema.safeParse(formToObject(formData));
+  if (!parsed.success) return { error: firstError(parsed.error) };
+  const a = parsed.data;
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("assign_rider", {
+    p_order_id: a.order_id,
+    p_rider_id: a.rider_id,
+    p_delivery_date: a.delivery_date,
+    p_idempotency_key: a.idempotency_key,
+  });
+  if (error) return { error: friendlyDbError(error) };
+  revalidateOrder(a.order_id);
+  return { success: "Rider and delivery date saved." };
+}
+
+export async function updateOrderItemsAction(_prev: FormState, formData: FormData): Promise<FormState> {
+  await requireRole("admin");
+  const parsed = updateOrderItemsSchema.safeParse(formToObject(formData, ["item_id", "qty"]));
+  if (!parsed.success) return { error: firstError(parsed.error) };
+  const u = parsed.data;
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("update_order_items", {
+    p_order_id: u.order_id,
+    p_items: u.items,
+    p_idempotency_key: u.idempotency_key,
+  });
+  if (error) return { error: friendlyDbError(error) };
+  revalidateOrder(u.order_id);
+  return { success: "Quantities updated." };
 }

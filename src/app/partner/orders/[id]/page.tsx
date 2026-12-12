@@ -7,6 +7,8 @@ import { CancelOrderForm } from "@/components/order/cancel-order-form";
 import { ClearCart } from "@/components/order/clear-cart";
 import { OrderItems, OrderStatusBadge, OrderSteps } from "@/components/order/order-view";
 import { getOrder } from "@/lib/orders/data";
+import { DeliveryProof } from "@/components/delivery/delivery-proof";
+import { getDeliveryAndPayments } from "@/lib/delivery/data";
 import { cartStorageKey } from "@/lib/cart";
 import { formatDateTime } from "@/lib/dates";
 
@@ -17,6 +19,7 @@ export default async function PartnerOrderDetail({ params, searchParams }: PageP
   // RLS returns only this partner's own orders.
   const order = /^[0-9a-f-]{36}$/i.test(id) ? await getOrder(id) : null;
   if (!order) notFound();
+  const proof = order.status === "delivered" ? await getDeliveryAndPayments(order.id) : null;
 
   return (
     <>
@@ -39,6 +42,12 @@ export default async function PartnerOrderDetail({ params, searchParams }: PageP
       <Section title="Status">
         <OrderSteps order={order} />
       </Section>
+
+      {proof ? (
+        <Section title="Delivery">
+          <DeliveryProof delivery={proof.delivery} payments={proof.payments} showPhoto />
+        </Section>
+      ) : null}
 
       <Section title="Items">
         <OrderItems order={order} />

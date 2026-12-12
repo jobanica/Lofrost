@@ -75,13 +75,14 @@ export type OrderRow = {
   cancelled_at: string | null;
   cancel_reason: string | null;
   delivery_date: string | null;
+  rider_id: string | null;
   partners: { store_name: string } | null;
   order_items: OrderItemRow[];
 };
 
 const ORDER_COLUMNS =
   "id, order_no, partner_id, status, source, total_centavos, notes, created_at, confirmed_at, packed_at, " +
-  "out_for_delivery_at, delivered_at, cancelled_at, cancel_reason, delivery_date, partners(store_name), " +
+  "out_for_delivery_at, delivered_at, cancelled_at, cancel_reason, delivery_date, rider_id, partners(store_name), " +
   "order_items(id, product_id, product_name, unit, qty, unit_price_centavos, line_total_centavos)";
 
 export async function getOrder(id: string): Promise<OrderRow | null> {

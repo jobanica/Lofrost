@@ -1,7 +1,7 @@
 # LOFROST — Progress
 
 ## Current status
-**Phase 4 — done, waiting for owner review.** Next: Phase 5 (order confirmation, packing, rider delivery) after approval.
+**Phase 5 — done, waiting for owner review.** Next: Phase 6 (ledger, payments, GCash verification, statement of account) after approval.
 
 ## Phases
 | # | Phase | Status |
@@ -9,13 +9,59 @@
 | 1 | Project setup, Supabase schema + migrations, RLS, auth (phone + PIN) & roles, seed data | Done (approved) |
 | 2 | Partners, machines, products/pricing (admin CRUD) | Done (approved) |
 | 3 | Partner ordering app (catalog, cart, order again, order status) | Done (approved) |
-| 4 | Inventory + movement log | **Done — in review** |
-| 5 | Order confirmation, packing, rider delivery screen with payment capture | Not started |
+| 4 | Inventory + movement log | Done (approved) |
+| 5 | Order confirmation, packing, rider delivery screen with payment capture | **Done — in review** |
 | 6 | Ledger, payments, GCash verification, statement of account | Not started |
 | 7 | Collection schedules, auto-generated tasks, collector screen, remittance | Not started |
 | 8 | Dashboard + reports + CSV export | Not started |
 | 9 | Notifications, PWA install, offline queue | Not started |
 | 10 | Hardening: tests for money logic, RLS tests, performance, audit review | Not started |
+
+## Phase 5 — what was built
+**Database** — `supabase/migrations/20261212001000_delivery.sql`
+- `confirm_order`, `pack_order` — Pending → Confirmed → Packed (admin).
+- `assign_rider` — active staff only, delivery date today or later; can be changed until delivered.
+- `update_order_items` — change quantities / remove lines while Pending or Confirmed (Q5), at the
+  prices the store ordered at; total recomputed; at least one line must stay.
+- `dispatch_order` — Packed → Out for delivery; needs a rider + date; takes the stock out
+  (`order_out` movements, refused as a whole if any product is short — Q6) and saves the cost of
+  each line (admin-only `order_item_costs`).
+- `cancel_order` (replaced) — partner: own orders while Pending (unchanged). Admin: also
+  Confirmed / Packed / Out for delivery, reason required; out-for-delivery stock goes back to the
+  warehouse (`order_return`). Delivered orders cannot be cancelled.
+- `complete_delivery` — only the assigned rider (or admin). Saves photo, receiver, time and GPS,
+  marks the order Delivered, charges the order to the store's balance (`order_charge`) and
+  records the payment: cash (any amount, also more than the order to pay old balance — Q11;
+  credited to the balance at once, "collected by" the rider), GCash (ref no. unique, screenshot
+  required, waits for admin check in Phase 6 before it lowers the balance), or not paid.
+
+**Admin screens**
+- **Order page** — "Next step" button (Confirm order → Mark as packed → Send out for delivery),
+  rider + delivery date form, "Change quantities", cancel with reason (warning that stock goes
+  back when out for delivery), delivery proof + payment once delivered.
+- **Deliveries** (new menu item) — "Needs a rider" list; any day's orders grouped by rider with
+  "X of Y delivered".
+- **Record delivery** — admin fallback for the rider's delivery form.
+
+**Rider screens** (`/staff`)
+- **Today's deliveries** — stops grouped by route, then barangay; late stops marked; amount
+  unpaid from before; "Delivered today"; "Coming up".
+- **Stop page** — store, Call and Directions buttons, store note, items. Delivery form: photo
+  (compressed), "Received by", GPS captured automatically ("Try again" if it fails), payment
+  choice with amount (quick buttons "This order" / "Everything owed") and "After this, the store
+  owes ₱…", GCash ref no. + screenshot. Double tap saves once.
+
+**Partner screens** — order page shows the delivery (photo, received by, time) and what was paid.
+
+**Tests**
+- `npm run test:db` — 218 pgTAP assertions (52 new: full flow, stock deduction + cost snapshot,
+  short stock refused, edit rules, rider isolation, cash/GCash/unpaid ledger effects, GCash ref
+  uniqueness, cancel with stock return, idempotency, audit actor).
+- `npm test` — 71 unit tests (8 new: delivery input, GCash ref clean-up, quantity edits, route
+  grouping).
+- Browser run on a phone-size screen: 41/41 checks (admin flow, short stock, rider delivery with
+  photo + GPS + partial cash, partner balance, GCash pending + duplicate ref refused, other rider
+  blocked, cancel with stock return).
 
 ## Phase 4 — what was built
 **Database** — `supabase/migrations/20261212000900_inventory.sql`
@@ -169,14 +215,22 @@
   on each delivery line and shown on the product's stock page.
 - Phase 4: a stock-in does NOT change the product's cost price (that stays under Products).
 - Phase 4: stock can never go below zero (adjustments are refused; dispatch will be too, Q6).
+- 2026-12-12 Phase 4 approved (cost-price question below left open; current behaviour kept).
+- Phase 5: only admin sends an order out for delivery (stock leaves the warehouse then); the
+  rider can record the delivery only once it is out for delivery.
+- Phase 5: cash taken at delivery may be more than the order (pays old balance too, Q11).
+  GCash at delivery is saved as "waiting for check" and only lowers the balance after admin
+  verification (Phase 6).
+- Phase 5: admin can record a delivery on the rider's behalf (fallback when the rider's phone fails).
+- Phase 5: delivered orders cannot be cancelled; mistakes are fixed with a reversal in Phase 6 (Q3).
+- Phase 5: changing quantities keeps the price the store ordered at (no re-pricing).
 
 ## Open questions for the owner
-_(none blocking Phase 5)_
+_(none blocking Phase 6)_
+- Should a stock-in update the product's cost price? (Currently: no — cost is changed under Products.)
 - Removing/replacing a photo does not delete the old file from storage (small, harmless; can be
   cleaned up later if wanted).
 
-## Next (Phase 5, after approval)
-Admin confirms and packs orders and assigns a rider + delivery date; "Out for delivery" deducts
-stock (blocked if not enough) and snapshots cost; rider's daily list grouped by route/barangay;
-delivery proof (photo, receiver, time, GPS) with payment capture (cash full/partial, GCash ref +
-screenshot, or unpaid); admin edits/cancels per §14 Q4–Q5.
+## Next (Phase 6, after approval)
+Ledger and payments: record payments outside deliveries, admin verifies/rejects GCash (with
+screenshot), reversals for mistakes, partner statement of account with running balance.

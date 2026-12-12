@@ -156,11 +156,13 @@ reset role;
 update public.orders set status = 'confirmed', confirmed_at = now()
  where partner_id = '30000000-0000-4000-8000-000000000001';
 set local role authenticated;
+-- as partner Nena (store 1): her confirmed order
+set local request.jwt.claims to '{"sub":"c0000000-0000-4000-8000-000000000001","role":"authenticated"}';
 select throws_ok(
   format('select public.cancel_order(%L, null, gen_random_uuid())',
          (select id from public.orders where partner_id = '30000000-0000-4000-8000-000000000001')),
   '22023', 'This order can no longer be cancelled because it is already confirmed.',
-  'a confirmed order cannot be cancelled'
+  'a partner cannot cancel a confirmed order'
 );
 
 set local request.jwt.claims to '{"sub":"c0000000-0000-4000-8000-000000000002","role":"authenticated"}';

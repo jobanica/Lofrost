@@ -13,7 +13,7 @@ export function productPhotoUrl(path: string | null): string | null {
 
 /** Short-lived links for private photos; RLS on storage decides who may get them. */
 export async function signedUrls(
-  bucket: "partner-photos" | "machine-photos",
+  bucket: "partner-photos" | "machine-photos" | "delivery-proofs" | "payment-proofs",
   paths: string[],
 ): Promise<Record<string, string>> {
   if (paths.length === 0) return {};

@@ -5,7 +5,8 @@ import { getStockLevels } from "@/lib/inventory/data";
 export const metadata = { title: "Dashboard · LOFROST" };
 
 const LINKS = [
-  { href: "/admin/orders", label: "Orders", hint: "See orders, encode for a partner" },
+  { href: "/admin/orders", label: "Orders", hint: "Confirm, pack, send out, encode" },
+  { href: "/admin/deliveries", label: "Deliveries", hint: "Assign riders, today's list" },
   { href: "/admin/partners", label: "Partners", hint: "Stores, schedules, special prices" },
   { href: "/admin/products", label: "Products", hint: "Catalog, prices and costs" },
   { href: "/admin/inventory", label: "Inventory", hint: "Stock in, adjust, movement log" },

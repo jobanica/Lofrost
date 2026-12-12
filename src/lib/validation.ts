@@ -269,3 +269,87 @@ export const adjustStockSchema = z
     message: "Damaged or expired stock can only be removed.",
   })
   .transform((a) => ({ ...a, qty_change: a.direction === "add" ? a.qty : -a.qty }));
+
+// ---------------------------------------------------------------------------------------------
+// Order steps and delivery (Phase 5)
+// ---------------------------------------------------------------------------------------------
+export const orderStepSchema = z.object({
+  order_id: z.uuid(),
+  step: z.enum(["confirm", "pack", "dispatch"]),
+  idempotency_key: z.uuid(),
+});
+
+export const assignRiderSchema = z.object({
+  order_id: z.uuid(),
+  rider_id: z.uuid("Choose a rider."),
+  delivery_date: isoDate("delivery date"),
+  idempotency_key: z.uuid(),
+});
+
+/** item_id[] and qty[] arrive as parallel lists from the "change quantities" form. */
+export const updateOrderItemsSchema = z
+  .object({
+    order_id: z.uuid(),
+    item_id: z.array(z.uuid()).min(1),
+    qty: z.array(wholeNumber("quantity", 0, 9999)),
+    idempotency_key: z.uuid(),
+  })
+  .refine((v) => v.item_id.length === v.qty.length, "Please check the quantities.")
+  .transform((v) => ({ ...v, items: v.item_id.map((id, i) => ({ order_item_id: id, qty: v.qty[i] })) }));
+
+/** GCash reference as stored: digits/letters only, upper-case. */
+export function normalizeGcashRef(value: string): string {
+  return value.replace(/[\s-]/g, "").toUpperCase();
+}
+
+export const deliverySchema = z
+  .object({
+    order_id: z.uuid(),
+    receiver_name: requiredText("name of the person who received the order", 200),
+    photo_path: z.string({ error: "Take a photo of the delivered items." }).min(1, "Take a photo of the delivered items.").max(300),
+    latitude: z.number().min(-90).max(90).nullable().default(null),
+    longitude: z.number().min(-180).max(180).nullable().default(null),
+    gps_accuracy_m: z.number().min(0).max(100000).nullable().default(null),
+    captured_at: z.iso.datetime({ offset: true }),
+    payment_method: z.enum(["none", "cash", "gcash"], { error: "Choose how the store paid." }),
+    amount: z.string().default(""),
+    gcash_ref_no: z.string().default(""),
+    proof_photo_path: z.string().max(300).default(""),
+    idempotency_key: z.uuid(),
+  })
+  .transform((d, ctx) => {
+    let amount: number | null = null;
+    if (d.payment_method !== "none") {
+      amount = parsePesoToCentavos(d.amount);
+      if (amount === null || amount <= 0) {
+        ctx.addIssue({ code: "custom", message: "Enter the amount paid, e.g. 500 or 1,415.00." });
+        return z.NEVER;
+      }
+    }
+    const ref = normalizeGcashRef(d.gcash_ref_no);
+    if (d.payment_method === "gcash") {
+      if (!/^[0-9A-Z]{6,30}$/.test(ref)) {
+        ctx.addIssue({ code: "custom", message: "Enter the GCash reference number." });
+        return z.NEVER;
+      }
+      if (!d.proof_photo_path) {
+        ctx.addIssue({ code: "custom", message: "Add the GCash screenshot." });
+        return z.NEVER;
+      }
+    }
+    return {
+      ...d,
+      payment:
+        d.payment_method === "none"
+          ? { method: "none" as const }
+          : d.payment_method === "cash"
+            ? { method: "cash" as const, amount_centavos: amount as number }
+            : {
+                method: "gcash" as const,
+                amount_centavos: amount as number,
+                gcash_ref_no: ref,
+                proof_photo_path: d.proof_photo_path,
+              },
+    };
+  });
+export type DeliveryInput = z.input<typeof deliverySchema>;
