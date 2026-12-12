@@ -43,3 +43,16 @@ Full spec lives in the original brief; schema in `docs/SCHEMA.md`; status in `PR
 - SQL: snake_case; enums for fixed states; `timestamptz` for instants, `date` for business days.
 - Tests required for money logic and RLS (Phase 10 at the latest; add earlier where cheap).
 - Commit messages: short imperative summary + body describing why.
+
+## Commands
+- `npm test` (unit) · `npm run test:db` (migrations + seed + pgTAP, throwaway Postgres) ·
+  `npm run typecheck` · `npm run lint` · `npm run build`
+- Run `npm run test:db` after every migration change; add pgTAP tests in `supabase/tests/database/`.
+
+## Framework notes
+- Next.js 16: middleware is `src/proxy.ts`; read `node_modules/next/dist/docs/` before using
+  unfamiliar APIs (see `AGENTS.md`). Cache Components is off on purpose.
+- Auth: password = HMAC(PIN_PEPPER, mobile:PIN) — see `src/lib/auth/credentials.ts`.
+  Role checks: `requireRole()` in layouts/actions, and RLS in Postgres (the real boundary).
+- Service-role client (`src/lib/supabase/admin.ts`) only for the Auth admin API and lockout
+  functions; DB writes use the user's own client so RLS + audit see the real actor.

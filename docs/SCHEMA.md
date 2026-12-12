@@ -1,7 +1,7 @@
-# LOFROST — Database Schema (DRAFT v1, awaiting approval)
+# LOFROST — Database Schema (v1)
 
-Status: **PROPOSED** — nothing has been migrated yet. Review, answer the open questions at the
-bottom, and once approved this becomes the source for `supabase/migrations/*`.
+Status: **APPROVED** (owner accepted all suggested defaults, 2026-12-12) and implemented in
+`supabase/migrations/2026121200*.sql`. Decisions are recorded in section 14 and in `PROGRESS.md`.
 
 ## 0. Conventions
 
@@ -56,9 +56,11 @@ bottom, and once approved this becomes the source for `supabase/migrations/*`.
 | is_active | boolean | default true; inactive users are banned in Auth and rejected by every RPC |
 | created_at / updated_at | timestamptz | |
 
-**Login = mobile + 6-digit PIN.** Proposed mechanism (Q1): Supabase Auth user with a hidden
-synthetic email `m639XXXXXXXXX@users.lofrost.local` and password = PIN. The user only ever sees
-"Mobile number" and "PIN". This avoids needing an SMS provider for Supabase's phone provider.
+**Login = mobile + 6-digit PIN.** Supabase Auth user with a hidden synthetic email
+`m639XXXXXXXXX@users.lofrost.invalid` and password = `HMAC-SHA256(PIN_PEPPER, mobile:PIN)`.
+The pepper is a server-only secret, so a PIN cannot be brute-forced by calling Supabase Auth
+directly — every attempt must go through the app's login action, which enforces the lockout.
+The user only ever sees "Mobile number" and "PIN". No SMS provider needed. Public sign-up is off.
 - Admin creates accounts and resets PINs through a Next.js server route using the service-role key
   (`auth.admin.createUser` / `updateUserById`) — the key never reaches the browser.
 - Partner changes PIN: must enter current PIN, then new PIN.
@@ -222,7 +224,7 @@ Assign / pull-out done via `assign_machine()` / `end_machine_assignment()` which
 | adjustment_reason | adjustment_reason null | **required** when `adjustment` |
 | stock_in_item_id | uuid null → stock_in_items | |
 | order_id | uuid null → orders | for `order_out` / `order_return` |
-| notes | text null | required free text for adjustments |
+| notes | text null | optional free text |
 | created_by | uuid null → profiles | |
 | created_at | timestamptz | |
 
@@ -312,8 +314,9 @@ Posting rules:
 - **Cash** payment recorded → `payment` entry immediately.
 - **GCash** payment → nothing until admin **verifies**; then `payment` entry. Rejected → never posted.
 
-**View `v_partner_balances`**: partner_id, balance_centavos (sum), pending_gcash_centavos,
-last_order_at, last_payment_at. RLS-filtered via the underlying tables (`security_invoker`).
+**Function `get_partner_balances(partner_id?)`**: partner_id, store_name, balance_centavos (sum),
+pending_gcash_centavos, last_order_at, last_payment_at. Filtered to what the caller may see
+(admin all, partner own, staff only partners they serve — staff never read raw ledger rows).
 
 ### `payments`
 | Column | Type | Notes |
@@ -505,7 +508,9 @@ Photos compressed on the client (≤1200px, ~200KB) before upload.
 
 ---
 
-## 14. Open questions (defaults in **bold** — reply "defaults OK" or change any)
+## 14. Decisions (all defaults in **bold** were accepted on 2026-12-12)
+
+Q15 had no default: the GCash account is **not** shown in the app (not in the spec).
 
 1. **Login mechanism:** **hidden synthetic email + PIN as password** (no SMS provider needed). Do
    admin and staff also log in with mobile + PIN? **Yes, same login for everyone.**

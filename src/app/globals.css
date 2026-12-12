@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-50: #eef9ff;
+  --color-brand-100: #d8f0ff;
+  --color-brand-500: #1d9bf0;
+  --color-brand-600: #0b7fd1;
+  --color-brand-700: #0a65a8;
+  --color-brand-900: #0b3a5e;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+}
