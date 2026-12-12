@@ -25,3 +25,15 @@ export function isoWeekday(isoDate: string): number {
   const day = new Date(`${isoDate}T00:00:00Z`).getUTCDay();
   return day === 0 ? 7 : day;
 }
+
+/** A timestamp shown in Philippine time: "Dec 12, 2026, 3:45 PM". */
+export function formatDateTime(timestamp: string): string {
+  return new Intl.DateTimeFormat("en-PH", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: TZ,
+  }).format(new Date(timestamp));
+}

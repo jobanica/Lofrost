@@ -1,14 +1,14 @@
 # LOFROST — Progress
 
 ## Current status
-**Phase 2 — done, waiting for owner review.** Next: Phase 3 (partner ordering app) after approval.
+**Phase 3 — done, waiting for owner review.** Next: Phase 4 (inventory + movement log) after approval.
 
 ## Phases
 | # | Phase | Status |
 |---|---|---|
 | 1 | Project setup, Supabase schema + migrations, RLS, auth (phone + PIN) & roles, seed data | Done (approved) |
-| 2 | Partners, machines, products/pricing (admin CRUD) | **Done — in review** |
-| 3 | Partner ordering app (catalog, cart, order again, order status) | Not started |
+| 2 | Partners, machines, products/pricing (admin CRUD) | Done (approved) |
+| 3 | Partner ordering app (catalog, cart, order again, order status) | **Done — in review** |
 | 4 | Inventory + movement log | Not started |
 | 5 | Order confirmation, packing, rider delivery screen with payment capture | Not started |
 | 6 | Ledger, payments, GCash verification, statement of account | Not started |
@@ -16,6 +16,42 @@
 | 8 | Dashboard + reports + CSV export | Not started |
 | 9 | Notifications, PWA install, offline queue | Not started |
 | 10 | Hardening: tests for money logic, RLS tests, performance, audit review | Not started |
+
+## Phase 3 — what was built
+**Database** — `supabase/migrations/20261212000800_ordering.sql`
+- `get_order_catalog` — active products with the price this store pays (special price first,
+  regular price alongside); never returns cost.
+- `place_order` — takes only product ids + quantities; prices, line totals and the order total are
+  computed in Postgres. Checks: store active, cart not empty, qty 1–9,999, no duplicate lines,
+  products still sold. Idempotent (same key → same order). Admin may encode for a store
+  (`admin_encoded`); a partner can only order for their own store.
+- `cancel_order` — only while Pending; partners only their own orders; records who/when/why.
+
+**Partner screens**
+- **Home** — unpaid balance (from the ledger; ₱0.00 until Phase 6 records charges), big
+  "Place order", "Order again" card with last order's items, 3 latest orders.
+- **Order** — product cards with photo, price (special price shown), big − / + buttons (or type a
+  number), running total and "Place order" bar at the bottom, then a "Check your order" step with
+  an optional note and "Confirm order". Cart is kept on the phone until the order is placed.
+- **Order again** — fills the cart with the last non-cancelled order (current prices; products no
+  longer sold are left out and named), editable before placing.
+- **My orders** + **order page** — status steps Pending → Confirmed → Packed → Out for delivery →
+  Delivered (with times) or Cancelled (with reason); items and total; "Cancel this order" (two
+  taps, optional reason) while Pending.
+
+**Admin screens**
+- **Orders** — all orders newest first with status filter; order page (store, source, items,
+  status, cancel while Pending).
+- **Encode an order** — choose an active store, then the same order screen with that store's prices.
+
+**Tests**
+- `npm run test:db` — 136 pgTAP assertions (31 new: special/regular price, cost hidden, server-side
+  totals ignoring client prices, idempotency, every refusal, other-store isolation, staff blocked,
+  admin encoding, paused store, cancel rules, audit actor).
+- `npm test` — 59 unit tests (9 new: cart maths, order input check, ids, Manila time).
+- Browser run on a phone-size screen against real Supabase Auth + PostgREST: 45/45 checks
+  (double-tap on Confirm makes one order, cart survives reload, order again, cancel, hidden
+  product refused with the cart kept, admin encoding, partner/staff isolation).
 
 ## Phase 2 — what was built
 **Database** — `supabase/migrations/20261212000700_admin_master_data.sql`
@@ -93,12 +129,18 @@
   stays complete. A machine being repaired at the store stays "deployed" (log the repair in
   maintenance) — pull it out only if it leaves the store.
 - Phase 2: `credit_limit_centavos` is not shown in the UI (never enforced in v1).
+- 2026-12-12 Phase 2 approved.
+- Phase 3: only **active** stores can order (paused / pulled-out stores see "please contact
+  LOFROST"; admin encoding lists active stores only). Unpaid balance never blocks ordering.
+- Phase 3: "Order again" uses the last order that was not cancelled.
+- Phase 3: admin can also cancel a Pending order; cancelling later statuses (with stock return)
+  comes with deliveries in Phase 5.
 
 ## Open questions for the owner
-_(none blocking Phase 3)_
+_(none blocking Phase 4)_
 - Removing/replacing a photo does not delete the old file from storage (small, harmless; can be
   cleaned up later if wanted).
 
-## Next (Phase 3, after approval)
-Partner ordering app: catalog with their prices (special price first), cart, place order (prices
-computed in Postgres), "order again", order status list, cancel while pending.
+## Next (Phase 4, after approval)
+Inventory: stock-in from suppliers (cost, batch no. + expiry for premix), manual adjustments with
+a required reason, stock on hand per product, low-stock list, append-only movement log.

@@ -4,6 +4,7 @@ import { PageTitle, ComingSoon } from "@/components/app-shell";
 export const metadata = { title: "Dashboard · LOFROST" };
 
 const LINKS = [
+  { href: "/admin/orders", label: "Orders", hint: "See orders, encode for a partner" },
   { href: "/admin/partners", label: "Partners", hint: "Stores, schedules, special prices" },
   { href: "/admin/products", label: "Products", hint: "Catalog, prices and costs" },
   { href: "/admin/machines", label: "Machines", hint: "Deploy, pull out, maintenance" },

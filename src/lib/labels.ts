@@ -56,3 +56,23 @@ export function keysOf<T extends object>(o: T): (keyof T)[] {
 /** Badge colours per status. */
 export const PARTNER_STATUS_TONE = { active: "green", paused: "amber", pulled_out: "gray" } as const;
 export const MACHINE_STATUS_TONE = { in_warehouse: "blue", deployed: "green", under_repair: "amber", retired: "gray" } as const;
+
+export const ORDER_STATUS = {
+  pending: "Pending",
+  confirmed: "Confirmed",
+  packed: "Packed",
+  out_for_delivery: "Out for delivery",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+} as const;
+export type OrderStatus = keyof typeof ORDER_STATUS;
+export const ORDER_STATUS_TONE = {
+  pending: "amber",
+  confirmed: "blue",
+  packed: "blue",
+  out_for_delivery: "blue",
+  delivered: "green",
+  cancelled: "gray",
+} as const;
+/** The normal path of an order, in order. */
+export const ORDER_STEPS = ["pending", "confirmed", "packed", "out_for_delivery", "delivered"] as const;

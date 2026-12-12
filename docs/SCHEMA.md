@@ -451,8 +451,9 @@ All `SECURITY DEFINER`, `set search_path = ''`, check caller role first, take `p
 | 2 | `assign_machine`, `end_machine_assignment`, `set_machine_status` | assignment history + machine status (done) |
 | 2 | `admin_save_product`, `admin_set_product_active` | product + cost price in one transaction (done) |
 | 2 | trigger `private.check_partner_refs` | partner login must be a partner profile; collector must be active staff (done) |
-| 3 | `place_order(items jsonb, notes, partner_id?)` | prices from DB (special price first), creates order + items. `partner_id` only honoured for admin. |
-| 3 | `cancel_order(order_id, reason)` | partner: only own + `pending` |
+| 3 | `get_order_catalog(partner_id?)` | active products + the price this partner pays (special first); no cost (done) |
+| 3 | `place_order(items jsonb, notes, partner_id?, key)` | prices from DB (special price first), creates order + items; only **active** stores; `partner_id` only honoured for admin (source `admin_encoded`) (done) |
+| 3 | `cancel_order(order_id, reason?, key)` | only while `pending`; partner: own orders only; admin: any (done) |
 | 4 | `record_stock_in(header, items jsonb)` | stock_in + items + `stock_in` movements |
 | 4 | `adjust_stock(product, qty_change, reason, notes)` | `adjustment` movement, reason required |
 | 5 | `confirm_order`, `pack_order`, `assign_rider(order, rider, date)` | status transitions |

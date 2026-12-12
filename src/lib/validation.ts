@@ -209,3 +209,28 @@ export function formToObject(formData: FormData, arrays: string[] = []): Record<
   return out;
 }
 
+
+// ---------------------------------------------------------------------------------------------
+// Orders (prices are never sent: place_order looks them up)
+// ---------------------------------------------------------------------------------------------
+export const placeOrderSchema = z.object({
+  items: z
+    .array(
+      z.object({
+        product_id: z.uuid("A product in your cart is not valid."),
+        qty: z.number().int("Quantity must be a whole number.").min(1, "Quantity must be at least 1.").max(9999, "Quantity is too big."),
+      }),
+    )
+    .min(1, "Your cart is empty.")
+    .max(100, "Too many items in one order."),
+  notes: z.string().trim().max(500, "The note is too long.").default(""),
+  idempotency_key: z.uuid(),
+  partner_id: z.uuid().nullable().default(null),
+});
+export type PlaceOrderInput = z.input<typeof placeOrderSchema>;
+
+export const cancelOrderSchema = z.object({
+  order_id: z.uuid(),
+  reason: optionalText(500),
+  idempotency_key: z.uuid(),
+});

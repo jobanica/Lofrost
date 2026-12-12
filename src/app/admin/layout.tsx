@@ -8,6 +8,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       user={user}
       nav={[
         { href: "/admin", label: "Dashboard" },
+        { href: "/admin/orders", label: "Orders" },
         { href: "/admin/partners", label: "Partners" },
         { href: "/admin/products", label: "Products" },
         { href: "/admin/machines", label: "Machines" },
