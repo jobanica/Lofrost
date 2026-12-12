@@ -1,5 +1,6 @@
 "use client";
 
+import { newId } from "@/lib/ids";
 import { useActionState } from "react";
 import type { FormState } from "@/lib/auth/actions";
 import { ActionForm, Alert, Field, MoneyField, Select, SubmitButton, Textarea } from "@/components/ui";
@@ -116,7 +117,7 @@ export function MaintenanceForm({ machineId, initialId, today }: { machineId: st
   // successful save the form starts over with a new id.
   const [state, formAction, pending] = useActionState<FormState & { nextId?: string }, FormData>(async (prev, fd) => {
     const result = await addMaintenanceAction(prev, fd);
-    return { ...result, nextId: result.success ? crypto.randomUUID() : prev.nextId };
+    return { ...result, nextId: result.success ? newId() : prev.nextId };
   }, {});
   const id = state.nextId ?? initialId;
 

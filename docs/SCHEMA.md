@@ -454,8 +454,9 @@ All `SECURITY DEFINER`, `set search_path = ''`, check caller role first, take `p
 | 3 | `get_order_catalog(partner_id?)` | active products + the price this partner pays (special first); no cost (done) |
 | 3 | `place_order(items jsonb, notes, partner_id?, key)` | prices from DB (special price first), creates order + items; only **active** stores; `partner_id` only honoured for admin (source `admin_encoded`) (done) |
 | 3 | `cancel_order(order_id, reason?, key)` | only while `pending`; partner: own orders only; admin: any (done) |
-| 4 | `record_stock_in(header, items jsonb)` | stock_in + items + `stock_in` movements |
-| 4 | `adjust_stock(product, qty_change, reason, notes)` | `adjustment` movement, reason required |
+| 4 | `record_stock_in(supplier, ref, date, notes, items jsonb, key)` | stock_in + items + `stock_in` movements; batch no. + expiry required for batch-tracked products; date not in the future (done) |
+| 4 | `private.add_stock_movement(...)` | the only writer of `inventory_movements`: locks the product row, `balance_after` = sum of log, refuses negative stock (also used by Phase 5 dispatch) (done) |
+| 4 | `adjust_stock(product, qty_change, reason, notes?, key)` | `adjustment` movement, reason required; damaged/expired can only remove (done) |
 | 5 | `confirm_order`, `pack_order`, `assign_rider(order, rider, date)` | status transitions |
 | 5 | `dispatch_order(order)` | → out_for_delivery, `order_out` movements, cost snapshot (Q6) |
 | 5 | `complete_delivery(order, proof, payment jsonb)` | delivery proof + `order_charge` + optional payment (+ cash ledger credit) |

@@ -76,3 +76,18 @@ export const ORDER_STATUS_TONE = {
 } as const;
 /** The normal path of an order, in order. */
 export const ORDER_STEPS = ["pending", "confirmed", "packed", "out_for_delivery", "delivered"] as const;
+
+export const MOVEMENT_TYPE = {
+  stock_in: "Stock in",
+  order_out: "Out for delivery",
+  order_return: "Returned",
+  adjustment: "Adjustment",
+} as const;
+export type MovementType = keyof typeof MOVEMENT_TYPE;
+
+export const ADJUSTMENT_REASON = {
+  damaged: "Damaged",
+  expired: "Expired",
+  count_correction: "Count correction",
+} as const;
+export type AdjustmentReason = keyof typeof ADJUSTMENT_REASON;

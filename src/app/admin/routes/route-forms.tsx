@@ -1,5 +1,6 @@
 "use client";
 
+import { newId } from "@/lib/ids";
 import { useActionState } from "react";
 import type { FormState } from "@/lib/auth/actions";
 import { ActionForm, Alert, Checkbox, Field, SubmitButton } from "@/components/ui";
@@ -12,7 +13,7 @@ export function RouteForm({ mode, route }: { mode: "create" | "edit"; route: Rou
   // After a successful create, switch to a fresh id (and an empty form) for the next route.
   const [state, formAction, pending] = useActionState<State, FormData>(async (prev, fd) => {
     const result = await saveRouteAction(prev, fd);
-    return { ...result, nextId: mode === "create" && result.success ? crypto.randomUUID() : prev.nextId };
+    return { ...result, nextId: mode === "create" && result.success ? newId() : prev.nextId };
   }, {});
   const id = state.nextId ?? route.id;
 

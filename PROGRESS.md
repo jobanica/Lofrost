@@ -1,21 +1,50 @@
 # LOFROST — Progress
 
 ## Current status
-**Phase 3 — done, waiting for owner review.** Next: Phase 4 (inventory + movement log) after approval.
+**Phase 4 — done, waiting for owner review.** Next: Phase 5 (order confirmation, packing, rider delivery) after approval.
 
 ## Phases
 | # | Phase | Status |
 |---|---|---|
 | 1 | Project setup, Supabase schema + migrations, RLS, auth (phone + PIN) & roles, seed data | Done (approved) |
 | 2 | Partners, machines, products/pricing (admin CRUD) | Done (approved) |
-| 3 | Partner ordering app (catalog, cart, order again, order status) | **Done — in review** |
-| 4 | Inventory + movement log | Not started |
+| 3 | Partner ordering app (catalog, cart, order again, order status) | Done (approved) |
+| 4 | Inventory + movement log | **Done — in review** |
 | 5 | Order confirmation, packing, rider delivery screen with payment capture | Not started |
 | 6 | Ledger, payments, GCash verification, statement of account | Not started |
 | 7 | Collection schedules, auto-generated tasks, collector screen, remittance | Not started |
 | 8 | Dashboard + reports + CSV export | Not started |
 | 9 | Notifications, PWA install, offline queue | Not started |
 | 10 | Hardening: tests for money logic, RLS tests, performance, audit review | Not started |
+
+## Phase 4 — what was built
+**Database** — `supabase/migrations/20261212000900_inventory.sql`
+- `private.add_stock_movement` — the only code that writes the movement log. Locks the product
+  row, computes stock on hand from the log, refuses to go below zero, stores `balance_after`.
+  Phase 5 "Out for delivery" will use the same function.
+- `record_stock_in` — supplier delivery (supplier, DR/invoice no., date received, notes) with
+  any number of lines (qty, cost per unit, batch no. + expiry required for premix). Header, lines
+  and movements in one transaction; idempotent.
+- `adjust_stock` — reason required (damaged / expired / count correction); damaged and expired
+  can only remove; notes optional; idempotent.
+
+**Admin screens** (`/admin/inventory`)
+- **Inventory** — stock on hand per product by category, "Low stock" list at the top (at or
+  below each product's threshold), out-of-stock marked. Dashboard shows a low-stock alert.
+- **Stock in** — delivery form with "+ Add another product"; cost per unit starts from the
+  product's current cost; line totals and delivery total; premix lines ask for batch + expiry.
+- **Deliveries** — list and detail of every stock-in.
+- **Product stock page** — on hand, adjust form, batches received with expiry (expired marked),
+  movement history.
+- **Movement log** — every stock change newest first, filter by type, with who/when and where it
+  came from (supplier + batch, order no., or adjustment reason + note). Entries cannot be edited.
+
+**Tests**
+- `npm run test:db` — 166 pgTAP assertions (30 new: stock-in totals, idempotency, batch/expiry
+  rules, refused deliveries leave nothing, adjustments, no negative stock, balance_after = running
+  sum, low-stock flag, no direct writes, staff/partner blocked, audit actor).
+- `npm test` — 63 unit tests (4 new: stock-in and adjustment input checks).
+- Browser run on a phone-size screen: 32/32 checks; Phase 2 and Phase 3 browser runs still pass.
 
 ## Phase 3 — what was built
 **Database** — `supabase/migrations/20261212000800_ordering.sql`
@@ -135,12 +164,19 @@
 - Phase 3: "Order again" uses the last order that was not cancelled.
 - Phase 3: admin can also cancel a Pending order; cancelling later statuses (with stock return)
   comes with deliveries in Phase 5.
+- 2026-12-12 Phase 3 approved.
+- Phase 4: stock is counted per product, not per batch (§14 Q8); batch no. + expiry are kept
+  on each delivery line and shown on the product's stock page.
+- Phase 4: a stock-in does NOT change the product's cost price (that stays under Products).
+- Phase 4: stock can never go below zero (adjustments are refused; dispatch will be too, Q6).
 
 ## Open questions for the owner
-_(none blocking Phase 4)_
+_(none blocking Phase 5)_
 - Removing/replacing a photo does not delete the old file from storage (small, harmless; can be
   cleaned up later if wanted).
 
-## Next (Phase 4, after approval)
-Inventory: stock-in from suppliers (cost, batch no. + expiry for premix), manual adjustments with
-a required reason, stock on hand per product, low-stock list, append-only movement log.
+## Next (Phase 5, after approval)
+Admin confirms and packs orders and assigns a rider + delivery date; "Out for delivery" deducts
+stock (blocked if not enough) and snapshots cost; rider's daily list grouped by route/barangay;
+delivery proof (photo, receiver, time, GPS) with payment capture (cash full/partial, GCash ref +
+screenshot, or unpaid); admin edits/cancels per §14 Q4–Q5.

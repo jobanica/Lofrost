@@ -1,5 +1,6 @@
 "use client";
 
+import { newId } from "@/lib/ids";
 import { useRef, useState, type ChangeEvent } from "react";
 import { compressImage } from "@/lib/image";
 import { createClient } from "@/lib/supabase/client";
@@ -43,7 +44,7 @@ export function PhotoInput({
     setError(null);
     try {
       const blob = await compressImage(file);
-      const path = `${folder}/${crypto.randomUUID()}.jpg`;
+      const path = `${folder}/${newId()}.jpg`;
       const { error: uploadError } = await createClient()
         .storage.from(bucket)
         .upload(path, blob, { contentType: "image/jpeg", upsert: false });

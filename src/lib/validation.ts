@@ -4,7 +4,7 @@ import { z } from "zod";
 import { parsePesoToCentavos } from "./money";
 import { normalizeMobile } from "./phone";
 import { isIsoDate } from "./dates";
-import { COLLECTION_FREQUENCY, keysOf, MACHINE_STATUS, PARTNER_STATUS, PAYMENT_PREFERENCE, PRODUCT_CATEGORY } from "./labels";
+import { ADJUSTMENT_REASON, COLLECTION_FREQUENCY, keysOf, MACHINE_STATUS, PARTNER_STATUS, PAYMENT_PREFERENCE, PRODUCT_CATEGORY } from "./labels";
 
 const emptyToNull = (v: unknown) => (typeof v === "string" && v.trim() === "" ? null : v);
 
@@ -234,3 +234,38 @@ export const cancelOrderSchema = z.object({
   reason: optionalText(500),
   idempotency_key: z.uuid(),
 });
+
+// ---------------------------------------------------------------------------------------------
+// Inventory
+// ---------------------------------------------------------------------------------------------
+const stockInLine = z.object({
+  product_id: z.uuid("Choose a product on every line."),
+  qty: wholeNumber("quantity", 1, 999999),
+  unit_cost: peso("cost per unit"),
+  batch_no: optionalText(100),
+  expiry_date: z.preprocess(emptyToNull, isoDate("expiry date").nullable().default(null)),
+});
+
+export const stockInSchema = z.object({
+  supplier_name: requiredText("supplier name", 200),
+  reference_no: optionalText(100),
+  received_date: isoDate("date received"),
+  notes: optionalText(1000),
+  items: z.array(stockInLine).min(1, "Add at least one product.").max(100, "Too many lines in one delivery."),
+  idempotency_key: z.uuid(),
+});
+export type StockInInput = z.input<typeof stockInSchema>;
+
+export const adjustStockSchema = z
+  .object({
+    product_id: z.uuid(),
+    reason: enumOf(ADJUSTMENT_REASON, "reason"),
+    direction: z.enum(["add", "remove"], { error: "Choose add or remove." }),
+    qty: wholeNumber("quantity", 1, 999999),
+    notes: optionalText(500),
+    idempotency_key: z.uuid(),
+  })
+  .refine((a) => a.reason === "count_correction" || a.direction === "remove", {
+    message: "Damaged or expired stock can only be removed.",
+  })
+  .transform((a) => ({ ...a, qty_change: a.direction === "add" ? a.qty : -a.qty }));
