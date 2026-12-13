@@ -518,6 +518,11 @@ Grants: `anon` gets nothing. `authenticated` gets no INSERT/UPDATE/DELETE on mon
 tables; `ledger_entries`, `inventory_movements`, `audit_log` also have a trigger that raises on
 UPDATE/DELETE (append-only even for the service role, except migrations).
 
+Go-live (`20261212001600_service_role_profiles.sql`): new Supabase projects give `service_role`
+no SELECT/INSERT/UPDATE/DELETE on tables the migrations create, so **every table grant must be
+written in a migration, for `service_role` too**. It has only `select, insert` on `profiles`
+(used by `npm run user:create`); everything else it does goes through its granted functions.
+
 Phase 10 (`20261212001500_hardening.sql`):
 - No function in `public` or `private` can be run by `anon` (Postgres gives every new function
   to PUBLIC by default; the migration takes that back). **Every new function must be granted

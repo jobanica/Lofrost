@@ -1,7 +1,7 @@
 # LOFROST — Progress
 
 ## Current status
-**All 10 phases done and approved (2026-12-13).** Next: go-live setup (see "Next").
+**All 10 phases done and approved (2026-12-13).** Go-live setup in progress (see "Go-live").
 
 ## Phases
 | # | Phase | Status |
@@ -511,7 +511,27 @@ _(none blocking)_
 - The audit log is complete but only readable in the database (Supabase dashboard). Do you want
   an admin screen to browse it? (Not in the spec, so not built.)
 
+## Go-live (2026-12-13)
+Done:
+- Supabase project `Lofrost` (ref `urocsorujnupyalrxams`, Sydney, Postgres 17): all 16 migrations
+  applied, recorded under the same version numbers as the files (so `supabase db push` sees nothing
+  new). Test data (`seed.sql`) NOT loaded. pg_cron on, 3 jobs scheduled (collection tasks, balance
+  reminders, housekeeping). Checked against a local build: every function, column, policy, index,
+  enum, bucket, trigger and grant matches (apart from Supabase's own storage triggers).
+- Found while checking: new Supabase projects give the server key (`service_role`) no read/write on
+  tables the migrations create (older projects did, and so did our local test stub). The app does
+  not need it, but `npm run user:create` does (it reads and inserts `profiles`). Fix: migration
+  `20261212001600_service_role_profiles.sql` grants exactly that; the local stub now copies the new
+  Supabase defaults, and test 013 checks the server key can read no other table.
+- Vercel project `lofrost` (Next.js, Node 22, functions in `syd1` next to the database) with the
+  non-secret production env vars.
+
+Still to do (owner):
+- Vercel: connect GitHub to the Vercel account, then link the repo; paste the generated secrets
+  (+ `SUPABASE_SECRET_KEY` from the Supabase dashboard); set `VAPID_SUBJECT` to the site URL.
+- Supabase Auth settings (README "Production setup" step 2).
+- Create the first admin (`npm run user:create`), then load stores, products and staff.
+- Vercel Hobby is for non-commercial use only: move to Pro before running the business on it.
+
 ## Next
-All 10 phases are built and approved. To go live: set the go-live settings (Vercel environment
-variables listed under Phase 9, Supabase project, pg_cron), create the real admin login, and
-load your stores, products and staff.
+After go-live: answer the open questions above, then use it with a few stores first.

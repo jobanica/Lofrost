@@ -52,4 +52,6 @@ instead use `npx supabase test db`.
    with "Confirm email" **off**; turn **off** leaked-password protection (passwords are derived).
 3. Enable the `pg_cron` extension (the cron migration schedules jobs when it is available).
 4. In Vercel set the env vars from `.env.example` (`PIN_PEPPER` must never change afterwards).
+   New Supabase projects give the server key no table access by default; migration `…001600`
+   grants it the `profiles` read/insert that `user:create` needs. Do not load `seed.sql` (test data).
 5. Create the first admin: `npm run user:create -- --role admin --name "Owner" --mobile 09XXXXXXXXX --pin 123456`.

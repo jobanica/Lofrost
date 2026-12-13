@@ -11,10 +11,12 @@ create schema auth;
 create schema storage;
 grant usage on schema extensions, auth, storage, public to anon, authenticated, service_role;
 
--- Supabase grants these by default on public; our migrations then revoke what they don't want.
-alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
-alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+-- What a new Supabase project gives on objects its migrations create in public (checked on the
+-- live project, Dec 2026): service_role only REFERENCES / TRIGGER / TRUNCATE on tables; anon and
+-- authenticated nothing; functions only the global PUBLIC execute. So every grant the app needs
+-- must be written in a migration. (Older projects granted everything to all three roles; the
+-- migrations revoke what they don't want, so they work there too.)
+alter default privileges in schema public grant references, trigger, truncate on tables to service_role;
 
 create table auth.users (
   id          uuid primary key,

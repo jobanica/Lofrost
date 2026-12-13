@@ -4,7 +4,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
 
-select plan(33);
+select plan(36);
 
 -- ---------------------------------------------------------------------------------------------
 -- Schema-wide rules
@@ -202,6 +202,20 @@ select is((select count(*)::int from public.audit_log), 0, 'staff cannot read th
 set local request.jwt.claims to '{"sub":"a0000000-0000-4000-8000-00000000000a","role":"authenticated"}';
 select ok((select count(*) from public.audit_log) > 0, 'admin can read the audit log');
 reset role;
+
+-- The server key can do only what `npm run user:create` and the dispatcher need: read and add
+-- profiles. No other table is readable with it (new Supabase projects grant nothing by default).
+select ok(has_table_privilege('service_role', 'public.profiles', 'select')
+          and has_table_privilege('service_role', 'public.profiles', 'insert'),
+  'server key can look up and add profiles (first admin is created this way)');
+select ok(not has_table_privilege('service_role', 'public.profiles', 'update')
+          and not has_table_privilege('service_role', 'public.profiles', 'delete'),
+  'server key cannot change or delete profiles directly');
+select is(
+  (select count(*)::int from pg_class c join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and c.relkind in ('r', 'v') and c.relname <> 'profiles'
+      and has_table_privilege('service_role', c.oid, 'select')),
+  0, 'server key reads no other table directly');
 
 select * from finish();
 rollback;
