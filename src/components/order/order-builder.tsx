@@ -189,7 +189,7 @@ export function OrderBuilder({
         );
       })}
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white shadow-[0_-4px_12px_rgba(0,0,0,0.06)]">
+      <div className="fixed inset-x-0 bottom-[var(--tabbar-h)] z-20 border-t border-slate-200 bg-white shadow-[0_-4px_12px_rgba(0,0,0,0.06)] lg:right-4 lg:bottom-4 lg:left-[17rem] lg:rounded-br-[28px]">
         <div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-3">
           <div className="min-w-0 flex-1">
             <p className="text-sm text-slate-600">

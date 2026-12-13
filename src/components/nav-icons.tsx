@@ -124,6 +124,14 @@ const PATHS = {
       <path d="m10.7 12.3 9.8-9.8M16 7l3 3M18.5 4.5l2 2" />
     </>
   ),
+  more: (
+    <>
+      <circle cx="5" cy="12" r="1.6" />
+      <circle cx="12" cy="12" r="1.6" />
+      <circle cx="19" cy="12" r="1.6" />
+    </>
+  ),
+  close: <path d="M18 6 6 18M6 6l12 12" />,
   back: <path d="M19 12H5M11 18l-6-6 6-6" />,
   bell: (
     <>

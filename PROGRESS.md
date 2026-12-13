@@ -554,5 +554,11 @@ Still to do (owner):
   become a table with column names on wide screens (1280px+; cards below that). Styling only: no new
   features, pages or data.
 
+- Phone redesign (owner's second reference picture): white top bar (logo, bell, initials) and a
+  tab bar at the bottom with icons: the first 4 menu items + "More", which opens a sheet with the
+  rest of the menu, Change PIN and Log out. Home-screen numbers are tiles with a round icon; filter
+  tabs are pills on phones (underlined on computers). Phone status bar is now white to match.
+  The order screen's cart bar sits above the tab bar (`--tabbar-h` in globals.css). Styling only.
+
 ## Next
 After go-live: answer the open questions above, then use it with a few stores first.

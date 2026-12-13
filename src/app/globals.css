@@ -23,8 +23,18 @@ html {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Height of the phone tab bar at the bottom (none on computers), so fixed bars and page ends clear it. */
+:root {
+  --tabbar-h: calc(4rem + 1px + env(safe-area-inset-bottom));
+}
+@media (min-width: 1024px) {
+  :root {
+    --tabbar-h: 0px;
+  }
+}
+
 body {
-  @apply bg-canvas text-slate-900 antialiased;
+  @apply bg-white text-slate-900 antialiased lg:bg-canvas;
 }
 
 /* Computer menu: the open page is a white tab that flows into the white panel on its right.

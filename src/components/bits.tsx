@@ -1,10 +1,56 @@
 import Link from "next/link";
 import type { ComponentProps, ReactNode } from "react";
+import { Icon, type IconName } from "./nav-icons";
 
 // Server-friendly display pieces.
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
   return <div className={`rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 ${className}`}>{children}</div>;
+}
+
+/** Round white icon badge used on tiles and summary cards. */
+export function IconBadge({ icon }: { icon: IconName }) {
+  return (
+    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-brand-600 shadow-sm ring-1 ring-brand-100">
+      <Icon name={icon} className="h-5 w-5" />
+    </span>
+  );
+}
+
+/** A number tile (home screens): round icon and the big number, then what it is and a short line. */
+export function StatTile({
+  href,
+  icon,
+  label,
+  value,
+  testId,
+  valueTestId,
+  children,
+}: {
+  href: string;
+  icon: IconName;
+  label: string;
+  value: string;
+  testId?: string;
+  valueTestId?: string;
+  children?: ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      data-testid={testId}
+      className="block rounded-2xl bg-brand-50 p-4 ring-1 ring-brand-100 active:bg-brand-100 lg:hover:bg-brand-100"
+    >
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <IconBadge icon={icon} />
+        <p className="text-2xl font-extrabold tracking-tight text-slate-900" data-testid={valueTestId}>
+          {value}
+        </p>
+      </div>
+      <p className="mt-2 text-sm font-medium text-slate-700">{label}</p>
+      {children ? <div className="mt-0.5 text-sm text-slate-500">{children}</div> : null}
+    </Link>
+  );
 }
 
 export function Section({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) {
@@ -45,7 +91,10 @@ export function Badge({ tone, children }: { tone: keyof typeof BADGE_TONES; chil
   );
 }
 
-/** Filter tabs (plain links, ?key=value): the open one is underlined. Scrolls sideways on phones. */
+/**
+ * Filter tabs (plain links, ?key=value). Phone: a row of pills in a grey track, the open one white.
+ * Computer: underlined tabs. Scrolls sideways when there are many.
+ */
 export function FilterTabs({
   items,
   label,
@@ -56,16 +105,19 @@ export function FilterTabs({
   className?: string;
 }) {
   return (
-    <nav className={`flex gap-1 overflow-x-auto border-b border-slate-200 ${className}`} aria-label={label}>
+    <nav
+      className={`flex gap-1 overflow-x-auto rounded-full bg-slate-100 p-1 lg:rounded-none lg:border-b lg:border-slate-200 lg:bg-transparent lg:p-0 ${className}`}
+      aria-label={label}
+    >
       {items.map((i) => (
         <Link
           key={i.href}
           href={i.href}
           aria-current={i.active ? "page" : undefined}
-          className={`-mb-px flex min-h-12 shrink-0 items-center border-b-2 px-3 text-base ${
+          className={`flex min-h-11 shrink-0 items-center rounded-full px-4 text-base lg:-mb-px lg:min-h-12 lg:rounded-none lg:border-b-2 lg:px-3 ${
             i.active
-              ? "border-brand-600 font-semibold text-brand-700"
-              : "border-transparent font-medium text-slate-500 hover:text-slate-800"
+              ? "bg-white font-semibold text-brand-700 shadow-sm lg:border-brand-600 lg:bg-transparent lg:shadow-none"
+              : "font-medium text-slate-500 lg:border-transparent lg:hover:text-slate-800"
           }`}
         >
           {i.label}

@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { PageTitle } from "@/components/app-shell";
-import { Empty, Section } from "@/components/bits";
+import { Empty, Section, StatTile } from "@/components/bits";
 import { getBalances, getMyStops, groupStops, type StopRow } from "@/lib/delivery/data";
 import { formatDate, todayPH } from "@/lib/dates";
 import { StopCard } from "./stop-card";
@@ -85,16 +84,18 @@ export default async function StaffHome() {
       ) : null}
 
       <div className="grid grid-cols-2 gap-3">
-        <Link href="/staff/collections" className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 active:bg-slate-50">
-          <p className="text-base text-slate-600">Collections today</p>
-          <p className="text-2xl font-bold" data-testid="collections-count">{toCollect}</p>
-          <p className="text-sm text-slate-500">{toCollect === 1 ? "store to visit" : "stores to visit"}</p>
-        </Link>
-        <Link href="/staff/cash" className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 active:bg-slate-50">
-          <p className="text-base text-slate-600">Cash on hand</p>
-          <p className="text-2xl font-bold">{formatPeso(cashTotal)}</p>
-          <p className="text-sm text-slate-500">give to the office</p>
-        </Link>
+        <StatTile
+          href="/staff/collections"
+          icon="coins"
+          label="Collections today"
+          value={String(toCollect)}
+          valueTestId="collections-count"
+        >
+          {toCollect === 1 ? "store to visit" : "stores to visit"}
+        </StatTile>
+        <StatTile href="/staff/cash" icon="cash" label="Cash on hand" value={formatPeso(cashTotal)}>
+          give to the office
+        </StatTile>
       </div>
     </>
   );

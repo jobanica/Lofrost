@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { PageTitle } from "@/components/app-shell";
-import { Card, LinkButton, Section } from "@/components/bits";
+import { Card, IconBadge, LinkButton, Section } from "@/components/bits";
 import { OrderListHeader, OrderListItem } from "@/components/order/order-view";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getMyStore, listOrders } from "@/lib/orders/data";
@@ -35,9 +35,14 @@ export default async function PartnerHome() {
       <PageTitle subtitle={store.store_name}>Hi, {firstName}!</PageTitle>
       <InstallPrompt />
 
-      <Card className="mb-5">
-        <p className="text-base text-slate-600">{balance < 0 ? "Advance payment (credit)" : "Unpaid balance"}</p>
-        <p className="text-3xl font-bold" data-testid="balance">{formatPeso(Math.abs(balance))}</p>
+      <div className="mb-5 rounded-2xl bg-brand-50 p-4 ring-1 ring-brand-100">
+        <div className="flex items-center gap-3">
+          <IconBadge icon="wallet" />
+          <div className="min-w-0">
+            <p className="text-sm font-medium text-slate-600">{balance < 0 ? "Advance payment (credit)" : "Unpaid balance"}</p>
+            <p className="text-3xl font-extrabold tracking-tight" data-testid="balance">{formatPeso(Math.abs(balance))}</p>
+          </div>
+        </div>
         {pendingGcash > 0 ? (
           <p className="mt-1 text-base text-amber-800">{formatPeso(pendingGcash)} sent by GCash, waiting for LOFROST to check.</p>
         ) : null}
@@ -49,7 +54,7 @@ export default async function PartnerHome() {
             Statement
           </LinkButton>
         </div>
-      </Card>
+      </div>
 
       {store.status === "active" ? (
         <div className="mb-8 space-y-3">

@@ -4,7 +4,7 @@ import type { CurrentUser } from "@/lib/auth/session";
 import { LogoWide } from "./brand";
 import { LogoutButton } from "./logout-button";
 import { Icon } from "./nav-icons";
-import { SideNav, TopNav, type NavItem } from "./nav-links";
+import { BottomNav, SideNav, type NavItem } from "./nav-links";
 
 export type { NavItem };
 
@@ -13,7 +13,7 @@ const ROLE_LABEL: Record<CurrentUser["role"], string> = { admin: "Admin", staff:
 /**
  * Page frame shared by the admin, staff and partner sections.
  * Computer/tablet (lg): navy menu on the left, the page in a white panel beside it.
- * Phone: navy top bar with a scrolling row of menu items.
+ * Phone: white top bar (logo, bell) and a tab bar at the bottom (see BottomNav).
  */
 export function AppShell({
   user,
@@ -44,21 +44,24 @@ export function AppShell({
         </div>
       </aside>
 
-      <header className="sticky top-0 z-10 rounded-b-3xl bg-brand-900 text-white shadow lg:hidden print:hidden">
-        <div className="flex items-center justify-between gap-3 px-4 py-3">
-          <div className="min-w-0">
-            <Link href={home} aria-label="LOFROST home">
-              <LogoWide height={36} />
-            </Link>
-            <p className="mt-1 truncate text-sm text-brand-100">{user.fullName}</p>
-          </div>
+      <header className="sticky top-0 z-20 border-b border-slate-100 bg-white/95 backdrop-blur lg:hidden print:hidden">
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+          <Link href={home} aria-label="LOFROST home" className="shrink-0">
+            <LogoWide height={40} />
+          </Link>
           <div className="flex items-center gap-2">
             {alerts ? <Bell alerts={alerts} variant="header" /> : null}
-            <LogoutButton />
+            <span
+              className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-100 text-base font-bold text-brand-800"
+              title={user.fullName}
+              aria-label={user.fullName}
+            >
+              {initials(user.fullName)}
+            </span>
           </div>
         </div>
-        {nav.length > 0 ? <TopNav items={nav} /> : null}
       </header>
+      {nav.length > 0 ? <BottomNav items={nav} userName={user.fullName} roleLabel={ROLE_LABEL[user.role]} /> : null}
 
       <div className="min-w-0 flex-1 lg:rounded-r-[28px] lg:bg-white lg:shadow-[0_8px_30px_rgba(8,28,65,0.06)] print:shadow-none">
         <div className="hidden items-center justify-end gap-3 px-8 pt-6 lg:flex print:hidden">
@@ -73,7 +76,7 @@ export function AppShell({
             </span>
           </div>
         </div>
-        <main className="mx-auto w-full max-w-3xl px-4 py-5 lg:max-w-5xl lg:px-10 lg:pt-2 lg:pb-10">{children}</main>
+        <main className="mx-auto w-full max-w-3xl px-4 pt-5 pb-[calc(var(--tabbar-h)+1.5rem)] lg:max-w-5xl lg:px-10 lg:pt-2 lg:pb-10">{children}</main>
       </div>
     </div>
   );
@@ -93,7 +96,7 @@ function Bell({ alerts, variant }: { alerts: { href: string; unread: number }; v
       aria-label={alerts.unread > 0 ? `Notifications, ${alerts.unread} new` : "Notifications"}
       className={`relative flex h-12 w-12 items-center justify-center rounded-xl ${
         variant === "header"
-          ? "ring-1 ring-white/60 active:bg-brand-800"
+          ? "rounded-full bg-slate-100 text-brand-800 active:bg-slate-200"
           : "bg-brand-50 text-brand-700 hover:bg-brand-100"
       }`}
     >
