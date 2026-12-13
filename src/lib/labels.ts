@@ -112,3 +112,19 @@ export type PaymentSource = keyof typeof PAYMENT_SOURCE;
 
 export const LEDGER_ENTRY_TYPE = { order_charge: "Order", payment: "Payment", reversal: "Correction" } as const;
 export type LedgerEntryType = keyof typeof LEDGER_ENTRY_TYPE;
+
+export const COLLECTION_STATUS = {
+  pending: "To visit",
+  collected: "Collected",
+  partial: "Partial",
+  not_collected: "Not collected",
+} as const;
+export type CollectionStatus = keyof typeof COLLECTION_STATUS;
+export const COLLECTION_STATUS_TONE = { pending: "blue", collected: "green", partial: "amber", not_collected: "red" } as const;
+
+export const NOT_COLLECTED_REASON = {
+  store_closed: "Store closed",
+  no_cash: "No cash",
+  promised_date: "Promised to pay on a date",
+} as const;
+export type NotCollectedReason = keyof typeof NOT_COLLECTED_REASON;

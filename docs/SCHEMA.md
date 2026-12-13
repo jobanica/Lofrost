@@ -466,7 +466,10 @@ All `SECURITY DEFINER`, `set search_path = ''`, check caller role first, take `p
 | 6 | `verify_gcash_payment(payment, key)`, `reject_gcash_payment(payment, reason, key)` | admin; pending only; verify posts the `payment` credit dated the day paid; reject needs a reason, posts nothing, frees the ref (done) |
 | 6 | `reverse_ledger_entry(entry, reason, key)` (Q3) | admin; opposite `reversal` entry dated today, reason in the description; once per entry; a reversal cannot be reversed (done) |
 | 6 | `get_statement(partner, from, to)` | admin any store, partner own: opening balance, entries with running balance + reversed flag, charges, credits, closing balance, pending GCash (done) |
-| 7 | `is_collection_due`, `generate_collection_tasks(date)`, `complete_collection_task(...)`, `record_remittance(...)` | |
+| 7 | `is_collection_due(partner, date)` | due rule above (done) |
+| 7 | `generate_collection_tasks(date)` | pg_cron 6:00 AM Manila (or admin); stores due today or promised today with balance − pending GCash > 0 (Q9, Q10); one task per store per day; amount = balance − pending GCash (done) |
+| 7 | `complete_collection_task(task, result, payment jsonb, reason, promised_date, notes, captured_at, key)` | task's collector or admin; pending only; `paid` → cash (verified + ledger credit, source `collection`) or GCash (pending check) → collected / partial; `paid` with no payment closes a task when nothing is owed; `not_collected` needs a reason, promised date within 60 days (done) |
+| 7 | `record_remittance(staff, expected, remitted, notes, key)` | admin; all the staff member's unremitted cash (delivery + collection); refuses if the expected amount changed; difference saved; payments linked (done) |
 | 8 | `report_receivables_aging`, `report_sales`, `report_consumption_trend`, `report_inactive_partners`, `report_collection_efficiency`, `dashboard_today` | read-only |
 
 ---

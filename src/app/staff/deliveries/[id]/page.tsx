@@ -8,7 +8,7 @@ import { DeliveryProof } from "@/components/delivery/delivery-proof";
 import { getBalances, getDeliveryAndPayments, getStop } from "@/lib/delivery/data";
 import { formatDate } from "@/lib/dates";
 import { formatPeso } from "@/lib/money";
-import { formatMobile } from "@/lib/phone";
+import { StoreContactCard } from "@/components/store-contact";
 
 export const metadata = { title: "Delivery · LOFROST" };
 
@@ -36,32 +36,7 @@ export default async function StaffDeliveryPage({ params, searchParams }: PagePr
       ) : null}
       <PageTitle subtitle={`${stop.order_no}${stop.delivery_date ? ` · ${formatDate(stop.delivery_date)}` : ""}`}>{p?.store_name}</PageTitle>
 
-      <Card className="mb-6 space-y-3">
-        <div>
-          <p className="text-base font-semibold">{p?.owner_name}</p>
-          <p className="text-base text-slate-700">
-            {p?.address}
-            {p?.barangay ? `, ${p.barangay}` : ""}
-          </p>
-        </div>
-        <div className="grid grid-cols-2 gap-2">
-          {p?.mobile ? (
-            <a href={`tel:${p.mobile}`} className="flex min-h-12 items-center justify-center rounded-xl bg-white text-base font-semibold text-brand-700 ring-1 ring-brand-600">
-              Call {formatMobile(p.mobile)}
-            </a>
-          ) : null}
-          {p?.latitude != null && p?.longitude != null ? (
-            <a
-              href={`https://www.google.com/maps/dir/?api=1&destination=${p.latitude},${p.longitude}`}
-              target="_blank"
-              rel="noreferrer"
-              className="flex min-h-12 items-center justify-center rounded-xl bg-white text-base font-semibold text-brand-700 ring-1 ring-brand-600"
-            >
-              Directions
-            </a>
-          ) : null}
-        </div>
-      </Card>
+      <StoreContactCard store={p} />
 
       <Section title="Items">
         <ul className="divide-y divide-slate-200 rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">

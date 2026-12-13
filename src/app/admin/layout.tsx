@@ -11,6 +11,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
         { href: "/admin/orders", label: "Orders" },
         { href: "/admin/deliveries", label: "Deliveries" },
         { href: "/admin/payments", label: "Payments" },
+        { href: "/admin/collections", label: "Collections" },
+        { href: "/admin/remittances", label: "Remittances" },
         { href: "/admin/partners", label: "Partners" },
         { href: "/admin/products", label: "Products" },
         { href: "/admin/inventory", label: "Inventory" },

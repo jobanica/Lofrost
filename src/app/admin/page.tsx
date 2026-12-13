@@ -9,6 +9,8 @@ const LINKS = [
   { href: "/admin/orders", label: "Orders", hint: "Confirm, pack, send out, encode" },
   { href: "/admin/deliveries", label: "Deliveries", hint: "Assign riders, today's list" },
   { href: "/admin/payments", label: "Payments", hint: "Check GCash, record payments" },
+  { href: "/admin/collections", label: "Collections", hint: "Today's list per collector" },
+  { href: "/admin/remittances", label: "Remittances", hint: "Count cash from staff" },
   { href: "/admin/partners", label: "Partners", hint: "Stores, schedules, special prices" },
   { href: "/admin/products", label: "Products", hint: "Catalog, prices and costs" },
   { href: "/admin/inventory", label: "Inventory", hint: "Stock in, adjust, movement log" },

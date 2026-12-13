@@ -1,7 +1,7 @@
 # LOFROST — Progress
 
 ## Current status
-**Phase 6 — done, waiting for owner review.** Next: Phase 7 (collection schedules, auto-generated tasks, collector screen, remittance) after approval.
+**Phase 7 — done, waiting for owner review.** Next: Phase 8 (dashboard, reports, CSV export) after approval.
 
 ## Phases
 | # | Phase | Status |
@@ -11,11 +11,56 @@
 | 3 | Partner ordering app (catalog, cart, order again, order status) | Done (approved) |
 | 4 | Inventory + movement log | Done (approved) |
 | 5 | Order confirmation, packing, rider delivery screen with payment capture | Done (approved) |
-| 6 | Ledger, payments, GCash verification, statement of account | **Done — in review** |
-| 7 | Collection schedules, auto-generated tasks, collector screen, remittance | Not started |
+| 6 | Ledger, payments, GCash verification, statement of account | Done (approved) |
+| 7 | Collection schedules, auto-generated tasks, collector screen, remittance | **Done — in review** |
 | 8 | Dashboard + reports + CSV export | Not started |
 | 9 | Notifications, PWA install, offline queue | Not started |
 | 10 | Hardening: tests for money logic, RLS tests, performance, audit review | Not started |
+
+## Phase 7 — what was built
+**Database** — `supabase/migrations/20261212001200_collections.sql`
+- `is_collection_due(partner, date)` — daily / every 2 days / weekly / every N days, counted
+  from the schedule start date.
+- `generate_collection_tasks(date)` — runs every morning at **6:00 AM Manila** (pg_cron job
+  `lofrost-collection-tasks`). Makes one task per store that is due today **and** still owes after
+  GCash waiting for check (Q9; paused / pulled-out stores included if they owe), plus stores that
+  promised to pay today (Q10). Amount = balance − GCash waiting. Assigned to the store's
+  collector. Running it twice makes no duplicates; admin can also run it from the screen.
+- `complete_collection_task` — the collector (or admin) marks a task:
+  - **Got payment**: cash (counts at once, receipt made, cash is now "on hand") or GCash
+    (ref no. + screenshot, waits for admin check). Full amount → *Collected*, less → *Partial*.
+  - **Not collected**: Store closed / No cash / Promised a date (date required, within 60 days →
+    a task is made on that date).
+  - **Already paid**: if the store paid in between (balance now ₱0), the task is closed with no payment.
+- `record_remittance` — admin counts the cash a staff member hands over: expected (all their cash
+  from deliveries and collections not yet handed over) vs counted; shortage / over saved; those
+  payments are marked as handed over. If new cash came in while the page was open, it refuses
+  and asks to look again.
+
+**Staff (collector) screens**
+- **Home** — "Collections today" and "Cash on hand" tiles.
+- **Collections** — today's stores grouped by route, amount to collect, "Done today" list,
+  cash on hand.
+- **Store collection page** — to collect now / owed this morning, Call / Directions, the form
+  (Got payment / Not collected, Cash / GCash, "Everything owed" button, partial-payment note),
+  then the result with the receipt link.
+- **Cash on hand** — total, each cash payment not yet handed over, past hand-overs.
+
+**Admin screens**
+- **Collections** (new menu item) — any day; summary (stores, done, collected of expected);
+  "No collector yet" list with "Assign"; per-collector lists; "Update today's list now".
+- **Remittances** (new menu item) — "Cash with staff" per person with the payments behind it and
+  "Cash you counted" → Short (red) / Over / Exact; past remittances with differences.
+- **Dashboard** — Collections and Remittances tiles.
+
+**Tests**
+- `npm run test:db` — 319 pgTAP assertions (51 new: due rules for all schedules, generation
+  incl. GCash waiting / paused stores / promised dates / no duplicates / no login (cron),
+  collector sees only own tasks, cash + GCash collection, partial, not collected reasons,
+  idempotency, already-paid close, audit actor, remittance shortage / stale amount / nothing left,
+  ledger untouched by remittance).
+- `npm test` — 85 unit tests (6 new: collection and remittance forms).
+- Browser run on a phone-size screen: 34/34 checks; Phase 5 (41/41) and Phase 6 (37/37) runs still pass.
 
 ## Phase 6 — what was built
 **Database** — `supabase/migrations/20261212001100_payments.sql`
@@ -274,16 +319,26 @@
   its ref no. Correcting an order charge removes the whole charge (fix quantities before delivery).
 - Phase 6: riders record payments only at delivery for now; payments at collections come in Phase 7.
 - Phase 6: receipts are LOFROST "payment receipts", not BIR official receipts.
+- 2026-12-13 Phase 6 approved (admin-GCash question below left open; current behaviour kept).
+- Phase 7: the amount to collect = balance − GCash waiting for check. *Collected* vs *Partial* is
+  decided against the amount owed when the task was made that morning.
+- Phase 7: the collector's screen shows today's tasks only. A task not done stays "To visit" on
+  its day (admin sees it on that date); the next due day makes a new task.
+- Phase 7: if the store paid in between (nothing left to collect), the collector closes the task
+  as "already paid" with no payment.
+- Phase 7: a promised date must be after today and within 60 days.
+- Phase 7: a remittance covers all cash a staff member took (deliveries and collections). Office
+  cash is never part of one. A shortage is saved and shown in red; the alert to admin comes with
+  notifications in Phase 9.
+- Phase 7: admin can change the collector only on tasks still "To visit".
 
 ## Open questions for the owner
-_(none blocking Phase 7)_
+_(none blocking Phase 8)_
 - GCash recorded by admin counts at once (no second "check" step). OK, or should it also wait?
 - Should a stock-in update the product's cost price? (Currently: no — cost is changed under Products.)
 - Removing/replacing a photo does not delete the old file from storage (small, harmless; can be
   cleaned up later if wanted).
 
-## Next (Phase 7, after approval)
-Collection schedules: tasks made every morning at 6:00 AM for stores due today that still owe
-(minus GCash waiting, Q9); collector screen (Collected / Partial / Not collected with reason,
-promised date → task that day, Q10); cash on hand; admin records remittance, expected vs
-remitted, shortages flagged.
+## Next (Phase 8, after approval)
+Dashboard (today's orders, deliveries, collections, cash, GCash to check) and reports:
+receivables aging, sales, consumption trend, inactive partners, collection efficiency; CSV export.

@@ -1,14 +1,25 @@
-import { PageTitle, ComingSoon } from "@/components/app-shell";
+import Link from "next/link";
+import { PageTitle } from "@/components/app-shell";
 import { Empty, Section } from "@/components/bits";
 import { getBalances, getMyStops, groupStops, type StopRow } from "@/lib/delivery/data";
 import { formatDate, todayPH } from "@/lib/dates";
 import { StopCard } from "./stop-card";
+import { getTasksForDate, getUnremittedCash } from "@/lib/collections/data";
+import { getCurrentUser } from "@/lib/auth/session";
+import { formatPeso } from "@/lib/money";
 
 export const metadata = { title: "Deliveries · LOFROST" };
 
 export default async function StaffHome() {
   const today = todayPH();
-  const { stops, error } = await getMyStops(today);
+  const user = await getCurrentUser();
+  const [{ stops, error }, { tasks }, cash] = await Promise.all([
+    getMyStops(today),
+    getTasksForDate(today),
+    getUnremittedCash(user?.id),
+  ]);
+  const toCollect = tasks.filter((t) => t.status === "pending").length;
+  const cashTotal = cash.reduce((n, c) => n + c.amount_centavos, 0);
   const balances = await getBalances([...new Set(stops.map((s) => s.partner_id))]);
   const due = stops.filter((s) => s.status !== "delivered" && (s.delivery_date ?? today) <= today);
   const done = stops.filter((s) => s.status === "delivered");
@@ -63,7 +74,18 @@ export default async function StaffHome() {
         </Section>
       ) : null}
 
-      <ComingSoon phase={7}>Your collections and cash to remit will show here.</ComingSoon>
+      <div className="grid grid-cols-2 gap-3">
+        <Link href="/staff/collections" className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 active:bg-slate-50">
+          <p className="text-base text-slate-600">Collections today</p>
+          <p className="text-2xl font-bold" data-testid="collections-count">{toCollect}</p>
+          <p className="text-sm text-slate-500">{toCollect === 1 ? "store to visit" : "stores to visit"}</p>
+        </Link>
+        <Link href="/staff/cash" className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 active:bg-slate-50">
+          <p className="text-base text-slate-600">Cash on hand</p>
+          <p className="text-2xl font-bold">{formatPeso(cashTotal)}</p>
+          <p className="text-sm text-slate-500">give to the office</p>
+        </Link>
+      </div>
     </>
   );
 }

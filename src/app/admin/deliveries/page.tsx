@@ -3,7 +3,8 @@ import { PageTitle } from "@/components/app-shell";
 import { Empty, Section } from "@/components/bits";
 import { OrderStatusBadge } from "@/components/order/order-view";
 import { createClient } from "@/lib/supabase/server";
-import { addDays, formatDate, isIsoDate, todayPH } from "@/lib/dates";
+import { formatDate, isIsoDate, todayPH } from "@/lib/dates";
+import { DayPicker } from "@/components/day-picker";
 import { formatPeso } from "@/lib/money";
 import type { OrderStatus } from "@/lib/labels";
 
@@ -76,26 +77,7 @@ export default async function DeliveriesBoard({ searchParams }: PageProps<"/admi
         )}
       </Section>
 
-      <div className="mb-4 flex items-center justify-between gap-2">
-        <Link href={`/admin/deliveries?date=${addDays(date, -1)}`} className="flex min-h-12 items-center rounded-xl px-3 text-base font-medium text-brand-700 ring-1 ring-slate-300" aria-label="Previous day">
-          ←
-        </Link>
-        <form method="get" className="flex flex-1 items-center gap-2">
-          <input
-            type="date"
-            name="date"
-            defaultValue={date}
-            aria-label="Delivery date"
-            className="min-h-12 flex-1 rounded-xl border border-slate-300 bg-white px-3 text-base"
-          />
-          <button type="submit" className="min-h-12 rounded-xl bg-brand-600 px-4 text-base font-semibold text-white">
-            Show
-          </button>
-        </form>
-        <Link href={`/admin/deliveries?date=${addDays(date, 1)}`} className="flex min-h-12 items-center rounded-xl px-3 text-base font-medium text-brand-700 ring-1 ring-slate-300" aria-label="Next day">
-          →
-        </Link>
-      </div>
+      <DayPicker basePath="/admin/deliveries" date={date} label="Delivery date" />
 
       <h2 className="mb-3 text-lg font-semibold">{date === today ? "Today" : formatDate(date)}</h2>
       {day.length === 0 ? <Empty>No deliveries on this day.</Empty> : null}

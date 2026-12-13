@@ -408,3 +408,87 @@ export const reverseEntrySchema = z.object({
   reason: requiredText("reason for the correction", 300),
   idempotency_key: z.uuid(),
 });
+
+// ---------------------------------------------------------------------------------------------
+// Collections + remittance (Phase 7)
+// ---------------------------------------------------------------------------------------------
+/** Collector's result for one store. Built by the controlled form, sent as an object. */
+export const collectionResultSchema = z
+  .object({
+    task_id: z.uuid(),
+    result: z.enum(["paid", "not_collected", "already_paid"], { error: "Choose what happened." }),
+    payment_method: z.enum(["cash", "gcash", ""]).default(""),
+    amount: z.string().default(""),
+    gcash_ref_no: z.string().default(""),
+    proof_photo_path: z.string().max(300).default(""),
+    reason: z.enum(["store_closed", "no_cash", "promised_date", ""]).default(""),
+    promised_date: z.string().default(""),
+    notes: z.string().trim().max(500).default(""),
+    captured_at: z.iso.datetime({ offset: true }),
+    idempotency_key: z.uuid(),
+  })
+  .transform((d, ctx) => {
+    const base = { task_id: d.task_id, notes: d.notes || null, captured_at: d.captured_at, idempotency_key: d.idempotency_key };
+    if (d.result === "already_paid") {
+      return { ...base, result: "paid" as const, payment: {}, reason: null, promised_date: null };
+    }
+    if (d.result === "not_collected") {
+      if (!d.reason) {
+        ctx.addIssue({ code: "custom", message: "Choose why it was not collected." });
+        return z.NEVER;
+      }
+      if (d.reason === "promised_date" && !isIsoDate(d.promised_date)) {
+        ctx.addIssue({ code: "custom", message: "Choose the date the store promised to pay." });
+        return z.NEVER;
+      }
+      return {
+        ...base,
+        result: "not_collected" as const,
+        payment: null,
+        reason: d.reason,
+        promised_date: d.reason === "promised_date" ? d.promised_date : null,
+      };
+    }
+    if (!d.payment_method) {
+      ctx.addIssue({ code: "custom", message: "Choose cash or GCash." });
+      return z.NEVER;
+    }
+    const amount = parsePesoToCentavos(d.amount);
+    if (amount === null || amount <= 0) {
+      ctx.addIssue({ code: "custom", message: "Enter the amount collected, e.g. 500 or 1,415.00." });
+      return z.NEVER;
+    }
+    if (d.payment_method === "cash") {
+      return { ...base, result: "paid" as const, payment: { method: "cash", amount_centavos: amount }, reason: null, promised_date: null };
+    }
+    const ref = normalizeGcashRef(d.gcash_ref_no);
+    if (!/^[0-9A-Z]{6,30}$/.test(ref)) {
+      ctx.addIssue({ code: "custom", message: "Enter the GCash reference number." });
+      return z.NEVER;
+    }
+    if (!d.proof_photo_path) {
+      ctx.addIssue({ code: "custom", message: "Add the GCash screenshot." });
+      return z.NEVER;
+    }
+    return {
+      ...base,
+      result: "paid" as const,
+      payment: { method: "gcash", amount_centavos: amount, gcash_ref_no: ref, proof_photo_path: d.proof_photo_path },
+      reason: null,
+      promised_date: null,
+    };
+  });
+export type CollectionResultInput = z.input<typeof collectionResultSchema>;
+
+export const remittanceSchema = z.object({
+  staff_id: z.uuid(),
+  expected_centavos: z.coerce.number().int().min(0),
+  remitted_centavos: peso("cash you counted"),
+  notes: optionalText(500),
+  idempotency_key: z.uuid(),
+});
+
+export const assignCollectorSchema = z.object({
+  task_id: z.uuid(),
+  collector_id: z.uuid({ error: "Choose a collector." }),
+});
