@@ -4,10 +4,11 @@ import { newId } from "@/lib/ids";
 import { useRef, useState, type ChangeEvent } from "react";
 import { compressImage } from "@/lib/image";
 import { createClient } from "@/lib/supabase/client";
+import { forgetPhoto, keepPhoto, looksOffline } from "@/lib/offline/photos";
 
 export type PhotoBucket = "product-photos" | "partner-photos" | "machine-photos" | "delivery-proofs" | "payment-proofs";
 
-type Photo = { path: string; previewUrl: string | null };
+type Photo = { path: string; previewUrl: string | null; waiting?: boolean };
 
 /**
  * Takes or picks a photo, compresses it on the phone, uploads it to Supabase Storage under
@@ -23,6 +24,7 @@ export function PhotoInput({
   max = 6,
   onChange,
   addLabel = "Add photo",
+  allowOffline = false,
 }: {
   label: string;
   name: string;
@@ -34,6 +36,8 @@ export function PhotoInput({
   /** For controlled forms: called with the storage paths whenever they change. */
   onChange?: (paths: string[]) => void;
   addLabel?: string;
+  /** Rider / collector screens: with no signal, keep the photo on the phone and upload it later. */
+  allowOffline?: boolean;
 }) {
   const [photos, setPhotosState] = useState<Photo[]>(initial);
   const setPhotos = (update: (prev: Photo[]) => Photo[]) => {
@@ -52,17 +56,25 @@ export function PhotoInput({
     if (!file) return;
     setBusy(true);
     setError(null);
+    let blob: Blob | null = null;
+    const path = `${folder}/${newId()}.jpg`;
     try {
-      const blob = await compressImage(file);
-      const path = `${folder}/${newId()}.jpg`;
+      blob = await compressImage(file);
+      if (allowOffline && !navigator.onLine) throw new TypeError("offline");
       const { error: uploadError } = await createClient()
         .storage.from(bucket)
         .upload(path, blob, { contentType: "image/jpeg", upsert: false });
       if (uploadError) throw uploadError;
       const photo = { path, previewUrl: URL.createObjectURL(blob) };
       setPhotos((prev) => (multiple ? [...prev, photo] : [photo]));
-    } catch {
-      setError("Could not upload the photo. Check your internet and try again.");
+    } catch (e) {
+      if (allowOffline && blob && looksOffline(e)) {
+        keepPhoto(bucket, path, blob);
+        const photo = { path, previewUrl: URL.createObjectURL(blob), waiting: true };
+        setPhotos((prev) => (multiple ? [...prev, photo] : [photo]));
+      } else {
+        setError("Could not upload the photo. Check your internet and try again.");
+      }
     } finally {
       setBusy(false);
     }
@@ -88,7 +100,10 @@ export function PhotoInput({
             )}
             <button
               type="button"
-              onClick={() => setPhotos((prev) => prev.filter((x) => x.path !== p.path))}
+              onClick={() => {
+                forgetPhoto(p.path);
+                setPhotos((prev) => prev.filter((x) => x.path !== p.path));
+              }}
               className="absolute -top-2 -right-2 h-8 w-8 rounded-full bg-white text-lg leading-none text-red-700 shadow ring-1 ring-slate-300"
               aria-label="Remove photo"
             >
@@ -108,6 +123,11 @@ export function PhotoInput({
         ) : null}
       </div>
       <input ref={inputRef} type="file" accept="image/*" capture="environment" className="hidden" onChange={onPick} />
+      {photos.some((p) => p.waiting) ? (
+        <p className="mt-1 text-sm text-amber-800" data-testid="photo-waiting">
+          No signal: the photo is kept on this phone and sent later.
+        </p>
+      ) : null}
       {error ? <p className="mt-1 text-sm text-red-700">{error}</p> : null}
     </div>
   );

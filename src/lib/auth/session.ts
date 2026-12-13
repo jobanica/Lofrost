@@ -2,20 +2,15 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { HOME_BY_ROLE, type UserRole } from "./roles";
 
-export type UserRole = "admin" | "staff" | "partner";
+export { HOME_BY_ROLE, type UserRole };
 
 export type CurrentUser = {
   id: string;
   role: UserRole;
   fullName: string;
   mobile: string;
-};
-
-export const HOME_BY_ROLE: Record<UserRole, string> = {
-  admin: "/admin",
-  staff: "/staff",
-  partner: "/partner",
 };
 
 /** The logged-in user with an ACTIVE profile, or null. Cached for the duration of one request. */

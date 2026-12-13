@@ -7,6 +7,7 @@ import { getMyStore, listOrders } from "@/lib/orders/data";
 import { getBalanceSummary } from "@/lib/payments/data";
 import { formatPeso } from "@/lib/money";
 import { StoreNotReady } from "./no-store";
+import { InstallPrompt } from "@/components/pwa/install-prompt";
 
 export const metadata = { title: "Home · LOFROST" };
 
@@ -32,6 +33,7 @@ export default async function PartnerHome() {
   return (
     <>
       <PageTitle subtitle={store.store_name}>Hi, {firstName}!</PageTitle>
+      <InstallPrompt />
 
       <Card className="mb-5">
         <p className="text-base text-slate-600">{balance < 0 ? "Advance payment (credit)" : "Unpaid balance"}</p>

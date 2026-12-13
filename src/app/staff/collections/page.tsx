@@ -7,6 +7,7 @@ import { getBalances, groupStops } from "@/lib/delivery/data";
 import { getCurrentUser } from "@/lib/auth/session";
 import { formatDate, todayPH } from "@/lib/dates";
 import { formatPeso } from "@/lib/money";
+import { CacheForOffline } from "@/components/offline/cache-for-offline";
 
 export const metadata = { title: "Collections · LOFROST" };
 
@@ -26,6 +27,7 @@ export default async function StaffCollectionsPage() {
   return (
     <>
       <PageTitle subtitle={formatDate(today)}>Today&apos;s collections</PageTitle>
+      <CacheForOffline urls={["/staff", ...toVisit.map((t) => `/staff/collections/${t.id}`)]} />
       <Link href="/staff/cash" className="mb-6 block rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200 active:bg-slate-50">
         <p className="text-base text-slate-600">Cash on hand</p>
         <p className="text-2xl font-bold" data-testid="cash-on-hand">{formatPeso(cashTotal)}</p>

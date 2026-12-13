@@ -1,11 +1,14 @@
 import { requireRole } from "@/lib/auth/session";
 import { AppShell } from "@/components/app-shell";
+import { countUnread } from "@/lib/notifications/data";
 
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   const user = await requireRole("admin");
+  const unread = await countUnread();
   return (
     <AppShell
       user={user}
+      alerts={{ href: "/admin/notifications", unread }}
       nav={[
         { href: "/admin", label: "Dashboard" },
         { href: "/admin/orders", label: "Orders" },

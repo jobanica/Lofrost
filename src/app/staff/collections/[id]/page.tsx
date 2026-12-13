@@ -53,6 +53,7 @@ export default async function StaffCollectionPage({ params, searchParams }: Page
             owedNow={owedNow}
             today={todayPH()}
             idempotencyKey={randomUUID()}
+            storeName={task.partners?.store_name ?? "Store"}
           />
         </Section>
       ) : (

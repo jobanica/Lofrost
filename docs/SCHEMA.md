@@ -431,6 +431,7 @@ Audited tables: `orders`, `order_items`, `order_item_costs`, `deliveries`, `paym
 | link | text null (in-app route) |
 | data | jsonb |
 | read_at | timestamptz null |
+| sent_at | timestamptz null — null = waiting for phone push / SMS (partners only; admin notices are in-app only, set at once). Phase 9 |
 | created_at | timestamptz |
 
 ### `push_subscriptions` (web push)
@@ -476,6 +477,11 @@ All `SECURITY DEFINER`, `set search_path = ''`, check caller role first, take `p
 | 8 | `report_consumption_trend(weeks)` | admin; premix packs per week per active store, later half vs earlier half (done) |
 | 8 | `report_inactive_partners(days)` | admin; active stores with no non-cancelled order in `app_settings.inactive_partner_days` (done) |
 | 8 | `report_collection_efficiency(from, to)` | admin; per collector: visits, outcomes, reasons, amount due vs collected (done) |
+| 9 | triggers `private.on_order_notify` / `on_payment_notify` (deferred, fire at commit with final totals) | admin: new order from the app, GCash proof sent; partner: order confirmed, out for delivery, payment received (cash, or GCash once checked) with the balance after (done) |
+| 9 | triggers `private.on_stock_notify`, `on_remittance_notify` | admin: low stock (when stock first falls to the product's alert level), cash short at a hand-over (done) |
+| 9 | `send_balance_reminders(date)` | pg_cron 6:00 PM Manila (or admin); stores with a login that owe and are due (or promised) tomorrow; once per store per day (done) |
+| 9 | `save_push_subscription(endpoint, p256dh, auth, ua)` | any logged-in user; https only; a phone moves to whoever is logged in (done) |
+| 9 | `claim_outgoing_notifications(limit)`, `remove_push_subscription(endpoint)`, `log_sms(...)` | **service role only** (server push dispatcher): claim unsent partner notices once (skip locked; older than 24 h are dropped, not pushed), forget dead phones, write the SMS outbox (done) |
 
 ---
 
@@ -525,8 +531,12 @@ Photos compressed on the client (≤1200px, ~200KB) before upload.
 | Job | Cron | PHT |
 |---|---|---|
 | `generate_collection_tasks(today_ph())` | `0 22 * * *` | 6:00 AM |
-| balance reminder (day before collection) — Phase 9 | `0 10 * * *` | 6:00 PM |
+| `send_balance_reminders()` (`lofrost-balance-reminders`) | `0 10 * * *` | 6:00 PM |
 | purge old `idempotency_keys` | `0 19 * * *` | 3:00 AM |
+
+Vercel Cron (`vercel.json`): `GET /api/cron/notifications` at `5 10 * * *` (6:05 PM, right after
+the reminders) sends waiting phone pushes / SMS. Other notices are sent right after the action
+that made them.
 
 ---
 

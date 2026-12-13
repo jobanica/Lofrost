@@ -3,6 +3,7 @@ import { Badge } from "@/components/bits";
 import { formatPeso } from "@/lib/money";
 import { formatDate } from "@/lib/dates";
 import type { StopRow } from "@/lib/delivery/data";
+import { QueuedMarkFor } from "@/components/offline/queued-notice";
 
 const STATE = {
   confirmed: { label: "Not yet packed", tone: "gray" },
@@ -29,6 +30,7 @@ export function StopCard({ stop, balance, today }: { stop: StopRow; balance: num
               {stop.order_no} · {items} {items === 1 ? "item" : "items"}
               {late && stop.delivery_date ? ` · was due ${formatDate(stop.delivery_date)}` : ""}
             </p>
+            {stop.status === "out_for_delivery" ? <QueuedMarkFor kind="delivery" targetId={stop.id} /> : null}
           </div>
           <div className="shrink-0 text-right">
             <Badge tone={late ? "red" : state.tone}>{late ? "Late" : state.label}</Badge>

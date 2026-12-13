@@ -29,6 +29,7 @@ export default async function AdminDeliverPage({ params }: PageProps<"/admin/ord
           orderTotal={stop.total_centavos}
           balanceBefore={balances.get(stop.partner_id)?.balance ?? 0}
           idempotencyKey={randomUUID()}
+          storeName={stop.partners?.store_name ?? "Store"}
         />
       )}
     </>

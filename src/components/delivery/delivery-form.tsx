@@ -5,6 +5,10 @@ import { completeDeliveryAction } from "@/lib/delivery/actions";
 import { PhotoInput } from "@/components/photo-input";
 import { Alert, Field, MoneyField } from "@/components/ui";
 import { centavosToInput, formatPeso, parsePesoToCentavos } from "@/lib/money";
+import { saveOrQueue } from "@/lib/offline/save";
+import { useQueue } from "@/lib/offline/use-queue";
+import { deliverySchema, firstError } from "@/lib/validation";
+import { QueuedNotice } from "@/components/offline/queued-notice";
 
 type Gps = { latitude: number; longitude: number; accuracy: number } | null;
 type Method = "cash" | "gcash" | "none";
@@ -25,7 +29,14 @@ export function DeliveryForm({
   orderTotal,
   balanceBefore,
   idempotencyKey,
+  storeName,
+  backHref = "/staff",
+  offline = false,
 }: {
+  storeName: string;
+  backHref?: string;
+  /** Rider screen: keep the delivery on the phone when there is no signal. */
+  offline?: boolean;
   orderId: string;
   partnerId: string;
   orderTotal: number;
@@ -81,32 +92,49 @@ export function DeliveryForm({
       setError("Choose how the store paid.");
       return;
     }
+    const input = {
+      order_id: orderId,
+      receiver_name: receiver,
+      photo_path: photoPath,
+      latitude: gps ? Number(gps.latitude.toFixed(6)) : null,
+      longitude: gps ? Number(gps.longitude.toFixed(6)) : null,
+      gps_accuracy_m: gps ? Math.round(gps.accuracy * 10) / 10 : null,
+      captured_at: capturedAt ?? new Date().toISOString(),
+      payment_method: method,
+      amount,
+      gcash_ref_no: gcashRef,
+      proof_photo_path: proofPath,
+      idempotency_key: idempotencyKey,
+    };
+    // Same checks as the server, so something saved on the phone is not refused later.
+    const check = deliverySchema.safeParse(input);
+    if (!check.success) {
+      setError(firstError(check.error));
+      return;
+    }
     submitting.current = true;
     setError(null);
     startTransition(async () => {
       try {
-        const result = await completeDeliveryAction({
-          order_id: orderId,
-          receiver_name: receiver,
-          photo_path: photoPath,
-          latitude: gps ? Number(gps.latitude.toFixed(6)) : null,
-          longitude: gps ? Number(gps.longitude.toFixed(6)) : null,
-          gps_accuracy_m: gps ? Math.round(gps.accuracy * 10) / 10 : null,
-          captured_at: capturedAt ?? new Date().toISOString(),
-          payment_method: method,
-          amount,
-          gcash_ref_no: gcashRef,
-          proof_photo_path: proofPath,
-          idempotency_key: idempotencyKey,
+        const outcome = await saveOrQueue({
+          kind: "delivery",
+          id: idempotencyKey,
+          targetId: orderId,
+          label: storeName,
+          input,
+          photoPaths: [photoPath, method === "gcash" ? proofPath : null],
+          run: () => completeDeliveryAction(input),
+          canQueue: offline,
         });
-        if (result?.error) setError(result.error);
-      } catch {
-        setError("Could not reach LOFROST. Check your internet and tap Save delivery again.");
+        if ("error" in outcome) setError(outcome.error);
       } finally {
         submitting.current = false;
       }
     });
   }
+
+  const queued = useQueue()?.find((i) => i.kind === "delivery" && i.targetId === orderId);
+  if (queued && offline) return <QueuedNotice item={queued} backHref={backHref} />;
 
   return (
     <form onSubmit={submit} className="space-y-5">
@@ -117,6 +145,7 @@ export function DeliveryForm({
           name="photo_path"
           bucket="delivery-proofs"
           folder={orderId}
+          allowOffline={offline}
           addLabel="Take photo"
           onChange={(paths) => {
             setPhotoPath(paths[0] ?? "");
@@ -195,6 +224,7 @@ export function DeliveryForm({
               name="proof_photo_path"
               bucket="payment-proofs"
               folder={partnerId}
+              allowOffline={offline}
               addLabel="Add screenshot"
               onChange={(paths) => setProofPath(paths[0] ?? "")}
             />

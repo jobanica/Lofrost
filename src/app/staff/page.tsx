@@ -7,6 +7,8 @@ import { StopCard } from "./stop-card";
 import { getTasksForDate, getUnremittedCash } from "@/lib/collections/data";
 import { getCurrentUser } from "@/lib/auth/session";
 import { formatPeso } from "@/lib/money";
+import { CacheForOffline } from "@/components/offline/cache-for-offline";
+import { InstallPrompt } from "@/components/pwa/install-prompt";
 
 export const metadata = { title: "Deliveries · LOFROST" };
 
@@ -29,6 +31,14 @@ export default async function StaffHome() {
   return (
     <>
       <PageTitle subtitle={formatDate(today)}>Today&apos;s deliveries</PageTitle>
+      <InstallPrompt />
+      <CacheForOffline
+        urls={[
+          ...due.filter((s) => s.status === "out_for_delivery").map((s) => `/staff/deliveries/${s.id}`),
+          "/staff/collections",
+          ...tasks.filter((t) => t.status === "pending").map((t) => `/staff/collections/${t.id}`),
+        ]}
+      />
       {error ? <p className="mb-4 text-red-700">{error}</p> : null}
 
       {due.length === 0 ? (

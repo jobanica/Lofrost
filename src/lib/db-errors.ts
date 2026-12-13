@@ -22,3 +22,13 @@ export function friendlyDbError(error: DbError, duplicateMessage = "This already
 export function isRepeatedInsert(error: DbError, table: string): boolean {
   return error?.code === "23505" && (error.message ?? "").includes(`${table}_pkey`);
 }
+
+/**
+ * True when Postgres refused the action for a reason that will not change by trying again
+ * (bad input, already done, not allowed, duplicate). Anything else (connection, timeout, server
+ * trouble) may work on a later try — the offline queue keeps those.
+ */
+export function isFinalDbError(error: DbError): boolean {
+  const code = error?.code ?? "";
+  return READABLE_CODES.has(code) || ["23505", "42501", "23514", "23503", "22P02"].includes(code);
+}

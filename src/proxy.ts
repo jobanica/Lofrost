@@ -1,7 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PATHS = ["/login"];
+// /api/cron checks its own secret (Vercel Cron has no login). /sw.js and the manifest must load
+// for the installed app even before login.
+const PUBLIC_PATHS = ["/login", "/api/cron", "/sw.js", "/manifest.webmanifest"];
 
 /**
  * Runs before every page request: refreshes the Supabase session cookie and sends logged-out

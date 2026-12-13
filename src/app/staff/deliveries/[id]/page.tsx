@@ -64,6 +64,8 @@ export default async function StaffDeliveryPage({ params, searchParams }: PagePr
             orderTotal={stop.total_centavos}
             balanceBefore={balance}
             idempotencyKey={randomUUID()}
+            storeName={p?.store_name ?? "Store"}
+            offline
           />
         </Section>
       ) : stop.status === "delivered" && proof ? (

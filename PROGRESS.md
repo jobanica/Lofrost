@@ -1,7 +1,7 @@
 # LOFROST — Progress
 
 ## Current status
-**Phase 8 — done, waiting for owner review.** Next: Phase 9 (notifications, PWA install, offline queue) after approval.
+**Phase 9 — done, waiting for owner review.** Next: Phase 10 (hardening) after approval.
 
 ## Phases
 | # | Phase | Status |
@@ -13,9 +13,73 @@
 | 5 | Order confirmation, packing, rider delivery screen with payment capture | Done (approved) |
 | 6 | Ledger, payments, GCash verification, statement of account | Done (approved) |
 | 7 | Collection schedules, auto-generated tasks, collector screen, remittance | Done (approved) |
-| 8 | Dashboard + reports + CSV export | **Done — in review** |
-| 9 | Notifications, PWA install, offline queue | Not started |
+| 8 | Dashboard + reports + CSV export | Done (approved) |
+| 9 | Notifications, PWA install, offline queue | **Done — in review** |
 | 10 | Hardening: tests for money logic, RLS tests, performance, audit review | Not started |
+
+## Phase 9 — what was built
+**Database** — `supabase/migrations/20261212001400_notifications.sql`
+- Notifications are made inside Postgres, in the same transaction as the action (triggers that
+  run at commit, so amounts and balances are final):
+  - **Store (partner)**: order confirmed · order on the way · payment received (cash at once,
+    GCash once checked; with the balance after) · "Collection tomorrow" reminder.
+  - **Admin**: new order from the app · GCash proof sent · low stock (when a product first falls
+    to its alert level) · cash short at a hand-over.
+- `send_balance_reminders` — every day at **6:00 PM Manila** (pg_cron `lofrost-balance-reminders`):
+  stores that owe and are due (or promised to pay) tomorrow get "Our collector will visit
+  tomorrow… Please prepare ₱X, or pay with GCash in the app." Once per store per day.
+- `notifications.sent_at` (new) marks what was already pushed / texted; phone push and SMS go
+  only to stores. Older than 24 h are never pushed (no stale messages after an outage).
+- `save_push_subscription` (logged-in users), and service-role-only `claim_outgoing_notifications`,
+  `remove_push_subscription`, `log_sms` for the server sender.
+
+**In the app**
+- **Bell** with the unread count in the top bar (admin and store). **Notifications** page:
+  newest first, unread stand out, tap opens the order / payment / product (and marks it read),
+  "Mark all as read".
+- **Store → Notifications → "Turn on notifications"**: phone (web push) notifications on this
+  phone; handles "blocked", iPhone ("add to Home Screen first") and phones that cannot.
+- **Admin → Notifications → "Also send store notifications by SMS"** (off by default). SMS is
+  behind a swappable provider; only the **console provider** exists for now (messages go to the
+  server log and the `sms_messages` table — nothing is really sent).
+- Sending: right after the action (confirm, dispatch, delivery, collection, payment, GCash
+  check), plus a daily Vercel Cron call at 6:05 PM for the reminders
+  (`/api/cron/notifications`, needs `CRON_SECRET`). Dead phones (push service says "gone") are
+  removed.
+
+**Install as an app (PWA)**
+- App name + icon (soft-serve cone), opens full-screen from the home screen.
+- "Add LOFROST to your home screen" card on the store and rider home pages (Android: Install
+  button; iPhone: Share → Add to Home Screen steps; "Not now" hides it).
+
+**Rider / collector without signal**
+- The rider and collector lists save their open deliveries / collections on the phone (and the
+  screens they need), so they open even with no signal.
+- With no signal, **Save delivery** / **Save** (collection) and the photos are kept on the phone:
+  "Saved on this phone — will be sent automatically". The list shows "No signal", how many are
+  waiting, "Send now", and a mark on each saved store.
+- When the signal comes back (and every 30 s) they are sent in order, with the same idempotency
+  key (a retry can never save twice). If LOFROST refuses one (e.g. the office moved that visit),
+  it shows **Not saved** with the reason and "Remove it and enter again".
+- Log out asks first if something is still waiting (logging out would lose it), and clears the
+  saved pages.
+
+**Tests**
+- `npm run test:db` — 395 pgTAP assertions (37 new: each notification and who gets it, amounts
+  and balance in the text, GCash pending vs checked, low stock only when crossing, cash short,
+  reminders (due / promised / once a day / no login / nothing owed), send-once claim, stale
+  ones dropped, push subscription rules, service-role-only functions, cron job).
+- `npm test` — 103 unit tests (5 new: safe notification links, SMS text, which errors are final
+  for the offline queue).
+- Browser run on a phone-size screen: 50/50 checks — bell + list + tap, real encrypted web push
+  to a test push server (and dead phone removed), SMS log, cron secret, offline delivery with
+  photo synced later, offline collections (one synced, one refused and shown), logout warning,
+  manifest/icons. Phase 5–8 runs still pass (41/41, 37/37, 34/34, 41/41).
+
+**Set up before going live** (Vercel → Settings → Environment Variables)
+- `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (make once with `npx web-push generate-vapid-keys`),
+  `VAPID_SUBJECT` (e.g. `mailto:you@yourdomain`), `CRON_SECRET` (any long random text),
+  `SMS_PROVIDER=console`. `SUPABASE_SECRET_KEY` is already needed for logins.
 
 ## Phase 8 — what was built
 **Database** — `supabase/migrations/20261212001300_reports.sql` (read-only functions, admin only)
@@ -373,16 +437,22 @@
 - Phase 8: premix trend compares the last 4 full weeks with the 4 before, active stores only.
 - Phase 8: collector results count GCash taken at a collection unless rejected; "already paid"
   tasks are not counted in the amount to collect.
+- 2026-12-13 Phase 8 approved.
+- Phase 9: phone push and SMS go to stores only; admin notices are in the app (bell) as the spec says.
+- Phase 9: notices are made by the database at the moment of the action, so nothing is missed
+  when an action happens offline and syncs later, or is done by the admin on someone's behalf.
+- Phase 9: a notice not pushed within 24 h is not pushed later (it stays in the app).
+- Phase 9: the low-stock notice fires once when stock falls to the alert level, not on every order after.
+- Phase 9: offline saving is for the rider delivery and collector screens only (as the spec says);
+  other screens need signal. Saved pages are removed at log out.
 
 ## Open questions for the owner
-_(none blocking Phase 9)_
+_(none blocking Phase 10)_
 - GCash recorded by admin counts at once (no second "check" step). OK, or should it also wait?
 - Should a stock-in update the product's cost price? (Currently: no — cost is changed under Products.)
 - Removing/replacing a photo does not delete the old file from storage (small, harmless; can be
   cleaned up later if wanted).
 
-## Next (Phase 9, after approval)
-Notifications: in-app + web push for partners (order confirmed, out for delivery, payment
-received, reminder the day before collection); in-app for admin (new order, GCash proof uploaded,
-low stock, remittance shortage); SMS provider interface (console provider, off by default).
-Installable PWA; rider / collector offline queue synced with idempotency keys.
+## Next (Phase 10, after approval)
+Hardening: more tests for money logic and RLS, performance check (indexes, slow queries),
+audit-log review, and a final pass over error messages and empty states.

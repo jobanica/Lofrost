@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { logoutAction } from "@/lib/auth/actions";
 import type { CurrentUser } from "@/lib/auth/session";
+import { LogoutButton } from "./logout-button";
 
 export type NavItem = { href: string; label: string };
 
@@ -9,10 +9,13 @@ export type NavItem = { href: string; label: string };
 export function AppShell({
   user,
   nav,
+  alerts,
   children,
 }: {
   user: CurrentUser;
   nav: NavItem[];
+  /** Bell with the number of unread notifications (admin and partner). */
+  alerts?: { href: string; unread: number };
   children: ReactNode;
 }) {
   return (
@@ -23,11 +26,27 @@ export function AppShell({
             <p className="text-lg font-bold tracking-wide">LOFROST</p>
             <p className="text-sm text-brand-100">{user.fullName}</p>
           </div>
-          <form action={logoutAction}>
-            <button type="submit" className="min-h-12 rounded-xl px-4 text-base font-medium ring-1 ring-white/60 active:bg-brand-700">
-              Log out
-            </button>
-          </form>
+          <div className="flex items-center gap-2">
+            {alerts ? (
+              <Link
+                href={alerts.href}
+                data-testid="bell"
+                aria-label={alerts.unread > 0 ? `Notifications, ${alerts.unread} new` : "Notifications"}
+                className="relative flex h-12 w-12 items-center justify-center rounded-xl ring-1 ring-white/60 active:bg-brand-700"
+              >
+                <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
+                  <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" strokeLinecap="round" strokeLinejoin="round" />
+                  <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                {alerts.unread > 0 ? (
+                  <span className="absolute -top-1.5 -right-1.5 min-w-6 rounded-full bg-red-600 px-1.5 text-center text-sm font-bold leading-6 text-white">
+                    {alerts.unread > 99 ? "99+" : alerts.unread}
+                  </span>
+                ) : null}
+              </Link>
+            ) : null}
+            <LogoutButton />
+          </div>
         </div>
         {nav.length > 0 ? (
           <nav className="flex gap-1 overflow-x-auto px-2 pb-2">

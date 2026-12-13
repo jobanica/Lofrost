@@ -14,6 +14,7 @@ import {
   verifyGcashSchema,
 } from "@/lib/validation";
 import { friendlyDbError } from "@/lib/db-errors";
+import { sendNotificationsSoon } from "@/lib/notifications/dispatch";
 import type { FormState } from "@/lib/auth/actions";
 
 const GCASH_DUPLICATE = "This GCash reference number was already used.";
@@ -66,6 +67,7 @@ export async function recordPaymentAction(_prev: FormState, formData: FormData):
     p_idempotency_key: d.idempotency_key,
   });
   if (error) return { error: friendlyDbError(error, GCASH_DUPLICATE) };
+  sendNotificationsSoon(); // "payment received"
 
   revalidatePayments();
   redirect(`/admin/payments/${(data as { payment_id: string }).payment_id}?saved=1`);
@@ -83,6 +85,7 @@ export async function verifyGcashAction(_prev: FormState, formData: FormData): P
     p_idempotency_key: d.idempotency_key,
   });
   if (error) return { error: friendlyDbError(error) };
+  sendNotificationsSoon(); // "payment received"
 
   revalidatePayments();
   redirect(`/admin/payments/${d.payment_id}?checked=verified`);

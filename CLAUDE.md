@@ -54,5 +54,11 @@ Full spec lives in the original brief; schema in `docs/SCHEMA.md`; status in `PR
   unfamiliar APIs (see `AGENTS.md`). Cache Components is off on purpose.
 - Auth: password = HMAC(PIN_PEPPER, mobile:PIN) — see `src/lib/auth/credentials.ts`.
   Role checks: `requireRole()` in layouts/actions, and RLS in Postgres (the real boundary).
-- Service-role client (`src/lib/supabase/admin.ts`) only for the Auth admin API and lockout
-  functions; DB writes use the user's own client so RLS + audit see the real actor.
+- Service-role client (`src/lib/supabase/admin.ts`) only for the Auth admin API, lockout
+  functions and the notification dispatcher (`src/lib/notifications/dispatch.ts`: push / SMS);
+  DB writes use the user's own client so RLS + audit see the real actor.
+- Notifications are made by DB triggers (never by client code); push/SMS are sent after the
+  action via `sendNotificationsSoon()` and by the daily cron route `/api/cron/notifications`.
+- Offline (rider/collector): `src/lib/offline/*` keeps the action + photos in IndexedDB and
+  sends them to `/api/staff/sync` (same idempotency key). Service worker: `public/sw.js`
+  (bump the cache names when changing what it stores).

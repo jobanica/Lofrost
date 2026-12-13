@@ -1,5 +1,6 @@
 import { requireRole } from "@/lib/auth/session";
 import { AppShell } from "@/components/app-shell";
+import { OfflineStatus } from "@/components/offline/offline-status";
 
 export default async function StaffLayout({ children }: LayoutProps<"/staff">) {
   const user = await requireRole("staff");
@@ -10,6 +11,7 @@ export default async function StaffLayout({ children }: LayoutProps<"/staff">) {
         { href: "/staff/cash", label: "Cash on hand" },
         { href: "/account/pin", label: "Change PIN" },
       ]}>
+      <OfflineStatus />
       {children}
     </AppShell>
   );

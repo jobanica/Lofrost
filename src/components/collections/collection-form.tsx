@@ -6,6 +6,10 @@ import { PhotoInput } from "@/components/photo-input";
 import { Alert, Field, MoneyField, Textarea } from "@/components/ui";
 import { addDays } from "@/lib/dates";
 import { centavosToInput, formatPeso, parsePesoToCentavos } from "@/lib/money";
+import { saveOrQueue } from "@/lib/offline/save";
+import { useQueue } from "@/lib/offline/use-queue";
+import { collectionResultSchema, firstError } from "@/lib/validation";
+import { QueuedNotice } from "@/components/offline/queued-notice";
 
 type Result = "paid" | "not_collected";
 type Reason = "store_closed" | "no_cash" | "promised_date";
@@ -43,7 +47,11 @@ export function CollectionForm({
   owedNow,
   today,
   idempotencyKey,
+  storeName,
+  backHref = "/staff/collections",
 }: {
+  storeName: string;
+  backHref?: string;
   taskId: string;
   partnerId: string;
   /** Amount due when the list was made (decides Collected vs Partial). */
@@ -70,31 +78,46 @@ export function CollectionForm({
 
   function save(kind: "paid" | "not_collected" | "already_paid") {
     if (submitting.current) return;
+    const input = {
+      task_id: taskId,
+      result: kind,
+      payment_method: kind === "paid" ? method : "",
+      amount,
+      gcash_ref_no: gcashRef,
+      proof_photo_path: kind === "paid" && method === "gcash" ? proofPath : "",
+      reason: kind === "not_collected" ? (reason ?? "") : "",
+      promised_date: promisedDate,
+      notes,
+      captured_at: new Date().toISOString(),
+      idempotency_key: idempotencyKey,
+    };
+    // Same checks as the server, so something saved on the phone is not refused later.
+    const check = collectionResultSchema.safeParse(input);
+    if (!check.success) {
+      setError(firstError(check.error));
+      return;
+    }
     submitting.current = true;
     setError(null);
     startTransition(async () => {
       try {
-        const res = await completeCollectionAction({
-          task_id: taskId,
-          result: kind,
-          payment_method: kind === "paid" ? method : "",
-          amount,
-          gcash_ref_no: gcashRef,
-          proof_photo_path: proofPath,
-          reason: kind === "not_collected" ? (reason ?? "") : "",
-          promised_date: promisedDate,
-          notes,
-          captured_at: new Date().toISOString(),
-          idempotency_key: idempotencyKey,
+        const outcome = await saveOrQueue({
+          kind: "collection",
+          id: idempotencyKey,
+          targetId: taskId,
+          label: storeName,
+          input,
+          photoPaths: [input.proof_photo_path],
+          run: () => completeCollectionAction(input),
         });
-        if (res?.error) setError(res.error);
-      } catch {
-        setError("Could not reach LOFROST. Check your internet and tap Save again.");
+        if ("error" in outcome) setError(outcome.error);
       } finally {
         submitting.current = false;
       }
     });
   }
+
+  const queued = useQueue()?.find((i) => i.kind === "collection" && i.targetId === taskId);
 
   const saveButton = (label: string, kind: "paid" | "not_collected" | "already_paid") => (
     <button
@@ -107,6 +130,8 @@ export function CollectionForm({
       {pending ? "Saving…" : label}
     </button>
   );
+
+  if (queued) return <QueuedNotice item={queued} backHref={backHref} />;
 
   if (owedNow <= 0) {
     return (
@@ -148,7 +173,7 @@ export function CollectionForm({
           {method === "gcash" ? (
             <>
               <Field label="GCash reference no." value={gcashRef} onChange={(e) => setGcashRef(e.target.value)} inputMode="numeric" autoComplete="off" required maxLength={40} />
-              <PhotoInput label="GCash screenshot" name="proof_photo_path" bucket="payment-proofs" folder={partnerId} addLabel="Add screenshot" onChange={(p) => setProofPath(p[0] ?? "")} />
+              <PhotoInput label="GCash screenshot" name="proof_photo_path" bucket="payment-proofs" folder={partnerId} allowOffline addLabel="Add screenshot" onChange={(p) => setProofPath(p[0] ?? "")} />
               <p className="text-sm text-slate-600">The office checks GCash payments before they reduce the balance.</p>
             </>
           ) : null}

@@ -4,6 +4,7 @@ import { formatDate, formatDateTime } from "@/lib/dates";
 import { formatPeso } from "@/lib/money";
 import { COLLECTION_STATUS, COLLECTION_STATUS_TONE, NOT_COLLECTED_REASON, PAYMENT_METHOD, PAYMENT_STATUS } from "@/lib/labels";
 import { collectedOf, type TaskRow } from "@/lib/collections/data";
+import { QueuedMarkFor } from "@/components/offline/queued-notice";
 
 export function TaskStatusBadge({ status }: { status: TaskRow["status"] }) {
   return <Badge tone={COLLECTION_STATUS_TONE[status]}>{COLLECTION_STATUS[status]}</Badge>;
@@ -42,6 +43,7 @@ export function TaskCard({ task, owedNow, href }: { task: TaskRow; owedNow: numb
             <p className="text-lg font-semibold">{task.partners?.store_name}</p>
             <p className="text-base text-slate-600">{task.partners?.address}</p>
             {outcome ? <p className="text-sm text-slate-600">{outcome}</p> : null}
+            {task.status === "pending" ? <QueuedMarkFor kind="collection" targetId={task.id} /> : null}
           </div>
           <div className="shrink-0 text-right">
             <TaskStatusBadge status={task.status} />

@@ -14,6 +14,7 @@ import {
   updateOrderItemsSchema,
 } from "@/lib/validation";
 import { friendlyDbError } from "@/lib/db-errors";
+import { sendNotificationsSoon } from "@/lib/notifications/dispatch";
 import type { FormState } from "@/lib/auth/actions";
 
 /**
@@ -90,6 +91,7 @@ export async function orderStepAction(_prev: FormState, formData: FormData): Pro
   const { error } = await supabase.rpc(STEP_RPC[step], { p_order_id: order_id, p_idempotency_key: idempotency_key });
   if (error) return { error: friendlyDbError(error) };
   revalidateOrder(order_id);
+  sendNotificationsSoon(); // the store hears "confirmed" / "on the way"
   return { success: STEP_DONE[step] };
 }
 
