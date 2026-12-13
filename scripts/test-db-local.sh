@@ -61,4 +61,14 @@ for t in "$ROOT"/supabase/tests/database/*.test.sql; do
   fi
 done
 
+echo "== Concurrency (two sessions at once; uses committed data, so it runs last)"
+if PSQL="$PGBIN/psql" PGHOST="$WORK" PGPORT="$PORT" PGUSER=postgres PGDATABASE=postgres \
+     bash "$ROOT/supabase/tests/concurrency/concurrency.sh" > "$WORK/concurrency.out" 2>&1; then
+  echo "ok   concurrency.sh ($(grep -c '^ok' "$WORK/concurrency.out") checks)"
+else
+  FAILED=1
+  echo "FAIL concurrency.sh"
+  grep -v '^ok' "$WORK/concurrency.out" | sed 's/^/     /'
+fi
+
 exit $FAILED

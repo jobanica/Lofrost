@@ -6,6 +6,18 @@ const nextConfig: NextConfig = {
   // The service worker must never be served from a cache, or phones keep an old copy.
   async headers() {
     return [
+      // Basic hardening for every page: no framing by other sites (clickjacking), no MIME
+      // sniffing, no full URLs leaked to other sites, and camera / location only for LOFROST
+      // itself (photos and the "use my location" buttons).
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "Permissions-Policy", value: "camera=(self), geolocation=(self), microphone=()" },
+        ],
+      },
       {
         source: "/sw.js",
         headers: [

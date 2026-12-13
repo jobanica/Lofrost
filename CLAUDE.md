@@ -48,6 +48,13 @@ Full spec lives in the original brief; schema in `docs/SCHEMA.md`; status in `PR
 - `npm test` (unit) · `npm run test:db` (migrations + seed + pgTAP, throwaway Postgres) ·
   `npm run typecheck` · `npm run lint` · `npm run build`
 - Run `npm run test:db` after every migration change; add pgTAP tests in `supabase/tests/database/`.
+  It also runs `supabase/tests/concurrency/concurrency.sh` (two sessions racing on the same action).
+- `npm run perf:db` — simulates a year (300 stores, 8 staff; `STORES`/`STAFF`/`DAYS` to change)
+  and times every screen's queries as the real role; fails if one is over its budget. Run it
+  after changing RLS, reports or a hot function.
+- New SQL functions: Postgres lets PUBLIC run them by default. Always
+  `revoke execute … from public, anon` and grant to `authenticated` / `service_role` explicitly
+  (test 013 checks). New admin-editable columns need a column `grant update (…)`.
 
 ## Framework notes
 - Next.js 16: middleware is `src/proxy.ts`; read `node_modules/next/dist/docs/` before using

@@ -482,6 +482,8 @@ All `SECURITY DEFINER`, `set search_path = ''`, check caller role first, take `p
 | 9 | `send_balance_reminders(date)` | pg_cron 6:00 PM Manila (or admin); stores with a login that owe and are due (or promised) tomorrow; once per store per day (done) |
 | 9 | `save_push_subscription(endpoint, p256dh, auth, ua)` | any logged-in user; https only; a phone moves to whoever is logged in (done) |
 | 9 | `claim_outgoing_notifications(limit)`, `remove_push_subscription(endpoint)`, `log_sms(...)` | **service role only** (server push dispatcher): claim unsent partner notices once (skip locked; older than 24 h are dropped, not pushed), forget dead phones, write the SMS outbox (done) |
+| 10 | `report_consumption_trend(weeks)` (replaced, same results) | totals each store's weeks in one pass (was one scan per store per week) (done) |
+| 10 | trigger `private.stamp_created_by` on `machine_maintenance_logs` | "created by" is always the logged-in admin, whatever the request says (done) |
 
 ---
 
@@ -515,6 +517,20 @@ RLS **enabled on every table**. `R` = select, `W` = direct insert/update allowed
 Grants: `anon` gets nothing. `authenticated` gets no INSERT/UPDATE/DELETE on money/stock/audit
 tables; `ledger_entries`, `inventory_movements`, `audit_log` also have a trigger that raises on
 UPDATE/DELETE (append-only even for the service role, except migrations).
+
+Phase 10 (`20261212001500_hardening.sql`):
+- No function in `public` or `private` can be run by `anon` (Postgres gives every new function
+  to PUBLIC by default; the migration takes that back). **Every new function must be granted
+  explicitly** (`grant execute … to authenticated` / `service_role`); test 013 fails if `anon`
+  can run one, or if a new function that changes data has no `p_idempotency_key` and is not on
+  the reviewed list.
+- Direct admin edits are limited to the columns the screens change: `partners` (the form's
+  fields), `routes` (name, description, is_active), `partner_prices` (partner, product, price),
+  `machine_maintenance_logs` (date, issue, action, cost, photos), `collection_tasks`
+  (collector only). Ids, `created_at`/`created_by` and `credit_limit_centavos` cannot be rewritten.
+- Speed indexes (partial): `orders (rider_id, partner_id)` for open orders,
+  `orders (delivery_date)` for delivered ones, `collection_tasks (collector_id, partner_id)` for
+  pending ones — the staff access check stays flat as history grows.
 
 ## 12. Storage buckets
 | Bucket | Public | Path | Access |

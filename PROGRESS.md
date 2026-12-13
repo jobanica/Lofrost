@@ -1,7 +1,7 @@
 # LOFROST — Progress
 
 ## Current status
-**Phase 9 — done, waiting for owner review.** Next: Phase 10 (hardening) after approval.
+**Phase 10 — done, waiting for owner review.** All 10 phases are built.
 
 ## Phases
 | # | Phase | Status |
@@ -14,8 +14,56 @@
 | 6 | Ledger, payments, GCash verification, statement of account | Done (approved) |
 | 7 | Collection schedules, auto-generated tasks, collector screen, remittance | Done (approved) |
 | 8 | Dashboard + reports + CSV export | Done (approved) |
-| 9 | Notifications, PWA install, offline queue | **Done — in review** |
-| 10 | Hardening: tests for money logic, RLS tests, performance, audit review | Not started |
+| 9 | Notifications, PWA install, offline queue | Done (approved) |
+| 10 | Hardening: tests for money logic, RLS tests, performance, audit review | **Done — in review** |
+
+## Phase 10 — what was built
+**Audit review → fixes** — `supabase/migrations/20261212001500_hardening.sql`
+- Postgres lets *everyone* (even someone not logged in) run a new function unless told
+  otherwise. The functions still checked roles, but two daily jobs (make collection tasks,
+  balance reminders) treated "no login" as the scheduler and would have run for a stranger.
+  Now no function can be run without a login (except by the scheduler / server).
+- Admin edits of stores, routes, special prices and repair logs can only change the fields
+  the screens show; record ids, "created at / by" and the credit limit cannot be rewritten.
+  A repair log's "created by" is always the admin who saved it.
+- Checked and fine: RLS on every table; the audit trail on every money/stock table records the
+  real person (also through functions) with before/after; ledger, stock log and audit log
+  refuse edits and deletes; all money is whole centavos (no decimals anywhere).
+- Basic browser safety headers on every page: other sites cannot show LOFROST inside a frame,
+  and camera / location may be used only by LOFROST itself (`next.config.ts`).
+
+**Tests** (all run by `npm run test:db`)
+- `013_hardening` (33) — guards for the rules above, so a future change cannot quietly break
+  them: no function open to strangers, every money/stock table audited and append-only,
+  no decimal money columns, which columns admin may edit, a full delivery traced in the audit log
+  with the right person on each step, and the list of data-changing functions without an
+  idempotency key is fixed and reviewed.
+- `014_rls_matrix` (42) — 7 logins (admin, rider/collector, collector, a turned-off staff, two
+  stores, a login with no profile) × every table: each sees exactly the rows the rule says
+  (computed independently), plus refused writes.
+- `015_money_invariants` (30) — a busy scenario (part payments, GCash checked / rejected, office
+  cash, overpayment, a corrected charge, cancellation on the road, order edit, damaged stock,
+  collections, a ₱5-short hand-over). Balances are recomputed by hand and from the source rows
+  and must agree with every screen (statement, unpaid-by-age, sales, dashboard, cash with staff,
+  stock). Then all 45 actions are sent again with the same keys: same answers, nothing changes.
+- `concurrency.sh` (17 checks) — two people at the same moment: double tap on "Place order",
+  two dispatches for the last box, the same GCash ref twice, two admins checking one GCash,
+  rider and admin finishing one delivery, a hand-over while cash is being collected. Each time
+  exactly one wins and the numbers stay right.
+- Unit: money parsing/formatting over 5,000+ amounts, float traps (0.1 + 0.2, 19.99, 1.005).
+- Totals: 500 pgTAP assertions (105 new), 17 concurrency checks, 108 unit tests (5 new).
+
+**Performance** — `npm run perf:db` (`supabase/tests/perf/`)
+- Simulates a year: 300 stores, 8 staff, ~27k orders, ~58k ledger rows, ~32k payments,
+  ~17k collection visits, ~530k audit rows (1.2 GB). Then times 39 screens / jobs as the real
+  role (RLS on).
+- Fixed: "Premix per week" took ~1 s → ~25 ms (same results). Three small indexes keep the
+  rider/collector screens flat as history grows (62 → 42 ms).
+- Slowest now: a full-year sales report ~160 ms; every phone screen under 50 ms; daily jobs
+  under 80 ms. The script fails if any query goes over its budget.
+
+**Browser runs** (phone-size): admin store and route edits under the new limits + headers 8/8;
+earlier phase runs still pass (Phase 2 31/31, 5: 41/41, 6: 37/37, 7: 34/34, 8: 41/41, 9: 50/50).
 
 ## Phase 9 — what was built
 **Database** — `supabase/migrations/20261212001400_notifications.sql`
@@ -445,14 +493,24 @@
 - Phase 9: the low-stock notice fires once when stock falls to the alert level, not on every order after.
 - Phase 9: offline saving is for the rider delivery and collector screens only (as the spec says);
   other screens need signal. Saved pages are removed at log out.
+- 2026-12-13 Phase 9 approved.
+- Phase 10: indexes were added only where the year simulation showed a need (no speculative ones).
+- Phase 10: no new screens or behaviour; the only visible effect is a clear "not allowed" if
+  someone tries to edit a locked field through the API.
 
 ## Open questions for the owner
-_(none blocking Phase 10)_
+_(none blocking)_
 - GCash recorded by admin counts at once (no second "check" step). OK, or should it also wait?
 - Should a stock-in update the product's cost price? (Currently: no — cost is changed under Products.)
 - Removing/replacing a photo does not delete the old file from storage (small, harmless; can be
   cleaned up later if wanted).
+- Store **notes** (admin's notes on a store) are not shown on the store's screens, but a store
+  owner's own login could read them through the API. Fine, or should notes be admin-only?
+  (Then write notes as if the store can see them, or I move them to an admin-only table.)
+- The audit log is complete but only readable in the database (Supabase dashboard). Do you want
+  an admin screen to browse it? (Not in the spec, so not built.)
 
-## Next (Phase 10, after approval)
-Hardening: more tests for money logic and RLS, performance check (indexes, slow queries),
-audit-log review, and a final pass over error messages and empty states.
+## Next
+All 10 phases are built. After your review: set the go-live settings (Vercel environment
+variables listed under Phase 9, Supabase project, pg_cron), create the real admin login, and
+load your stores, products and staff.

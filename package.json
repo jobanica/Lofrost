@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:db": "bash scripts/test-db-local.sh",
+    "perf:db": "bash scripts/perf-db-local.sh",
     "test:db:supabase": "supabase test db",
     "db:reset": "supabase db reset",
     "seed:users": "tsx --env-file=.env.local scripts/seed-users.mts",
