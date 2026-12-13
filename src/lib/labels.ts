@@ -98,3 +98,17 @@ export const PAYMENT_STATUS = {
   rejected: "Rejected",
 } as const;
 export const PAYMENT_METHOD = { cash: "Cash", gcash: "GCash" } as const;
+export const PAYMENT_STATUS_TONE = { pending_verification: "amber", verified: "green", rejected: "red" } as const;
+export type PaymentStatus = keyof typeof PAYMENT_STATUS;
+export type PaymentMethod = keyof typeof PAYMENT_METHOD;
+
+export const PAYMENT_SOURCE = {
+  delivery: "At delivery",
+  collection: "Collection",
+  partner_upload: "Sent from the app",
+  office: "At the LOFROST office",
+} as const;
+export type PaymentSource = keyof typeof PAYMENT_SOURCE;
+
+export const LEDGER_ENTRY_TYPE = { order_charge: "Order", payment: "Payment", reversal: "Correction" } as const;
+export type LedgerEntryType = keyof typeof LEDGER_ENTRY_TYPE;

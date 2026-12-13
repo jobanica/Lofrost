@@ -45,7 +45,7 @@ export default async function PartnerOrderDetail({ params, searchParams }: PageP
 
       {proof ? (
         <Section title="Delivery">
-          <DeliveryProof delivery={proof.delivery} payments={proof.payments} showPhoto />
+          <DeliveryProof delivery={proof.delivery} payments={proof.payments} showPhoto receiptHref={(pid) => `/partner/payments/${pid}`} />
         </Section>
       ) : null}
 

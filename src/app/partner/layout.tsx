@@ -10,6 +10,8 @@ export default async function PartnerLayout({ children }: LayoutProps<"/partner"
         { href: "/partner", label: "Home" },
         { href: "/partner/order", label: "Order" },
         { href: "/partner/orders", label: "My orders" },
+        { href: "/partner/payments", label: "Payments" },
+        { href: "/partner/statement", label: "Statement" },
         { href: "/account/pin", label: "Change PIN" },
       ]}
     >

@@ -353,3 +353,58 @@ export const deliverySchema = z
     };
   });
 export type DeliveryInput = z.input<typeof deliverySchema>;
+
+// ---------------------------------------------------------------------------------------------
+// Payments (Phase 6)
+// ---------------------------------------------------------------------------------------------
+const gcashRef = z
+  .string({ error: "Enter the GCash reference number." })
+  .transform(normalizeGcashRef)
+  .refine((r) => /^[0-9A-Z]{6,30}$/.test(r), "Enter the GCash reference number (it is on the GCash receipt).");
+
+const positivePeso = (label: string) => peso(label).refine((c) => c > 0, `Enter the ${label}.`);
+
+/** Partner sends a GCash payment from the app. */
+export const sendGcashSchema = z.object({
+  amount_centavos: positivePeso("amount you sent"),
+  gcash_ref_no: gcashRef,
+  proof_photo_path: z.string({ error: "Add the GCash screenshot." }).trim().min(1, "Add the GCash screenshot.").max(300),
+  idempotency_key: z.uuid(),
+});
+
+/** Admin records cash or GCash received at the office. */
+export const adminPaymentSchema = z
+  .object({
+    partner_id: z.uuid({ error: "Choose the store." }),
+    method: z.enum(["cash", "gcash"], { error: "Choose cash or GCash." }),
+    amount_centavos: positivePeso("amount received"),
+    paid_on: isoDate("payment date"),
+    gcash_ref_no: z.string().default(""),
+    proof_photo_path: z.preprocess(emptyToNull, z.string().max(300).nullable().default(null)),
+    notes: optionalText(500),
+    idempotency_key: z.uuid(),
+  })
+  .transform((d, ctx) => {
+    if (d.method === "cash") return { ...d, gcash_ref_no: null, proof_photo_path: null };
+    const ref = normalizeGcashRef(d.gcash_ref_no);
+    if (!/^[0-9A-Z]{6,30}$/.test(ref)) {
+      ctx.addIssue({ code: "custom", message: "Enter the GCash reference number." });
+      return z.NEVER;
+    }
+    return { ...d, gcash_ref_no: ref };
+  });
+
+export const verifyGcashSchema = z.object({ payment_id: z.uuid(), idempotency_key: z.uuid() });
+
+export const rejectGcashSchema = z.object({
+  payment_id: z.uuid(),
+  reason: requiredText("reason, so the store knows what to fix", 300),
+  idempotency_key: z.uuid(),
+});
+
+export const reverseEntrySchema = z.object({
+  entry_id: z.coerce.number().int().positive(),
+  partner_id: z.uuid(),
+  reason: requiredText("reason for the correction", 300),
+  idempotency_key: z.uuid(),
+});

@@ -462,8 +462,10 @@ All `SECURITY DEFINER`, `set search_path = ''`, check caller role first, take `p
 | 5 | `update_order_items(order, items jsonb, key)` | change qty / remove lines while pending or confirmed (Q5), at the prices ordered; total recomputed; at least one line stays (done) |
 | 5 | `dispatch_order(order, key)` | packed → out_for_delivery; needs rider + date; `order_out` movements (refused if stock short) + cost snapshot into `order_item_costs` (Q6) (done) |
 | 5 | `complete_delivery(order, receiver, photo, lat, lng, accuracy, captured_at, payment jsonb, key)` | assigned rider or admin; delivery proof + `order_charge`; payment `none` / `cash` (verified + ledger credit, any amount — Q11) / `gcash` (ref unique, screenshot, `pending_verification`, no ledger until Phase 6 verification) (done) |
-| 6 | `record_payment(...)`, `verify_gcash_payment`, `reject_gcash_payment`, `reverse_ledger_entry` (Q3) | |
-| 6 | `get_statement(partner, from, to)` | opening balance, entries, running balance, closing balance |
+| 6 | `record_payment(partner, method, amount, ref, proof, paid_on, notes, key)` | partner: GCash only, own store, screenshot required → `pending_verification` (source `partner_upload`). Admin: cash or GCash at the office (source `office`), counts at once (admin is the checker), date ≤ today, `collected_by` empty (nothing to remit) (done) |
+| 6 | `verify_gcash_payment(payment, key)`, `reject_gcash_payment(payment, reason, key)` | admin; pending only; verify posts the `payment` credit dated the day paid; reject needs a reason, posts nothing, frees the ref (done) |
+| 6 | `reverse_ledger_entry(entry, reason, key)` (Q3) | admin; opposite `reversal` entry dated today, reason in the description; once per entry; a reversal cannot be reversed (done) |
+| 6 | `get_statement(partner, from, to)` | admin any store, partner own: opening balance, entries with running balance + reversed flag, charges, credits, closing balance, pending GCash (done) |
 | 7 | `is_collection_due`, `generate_collection_tasks(date)`, `complete_collection_task(...)`, `record_remittance(...)` | |
 | 8 | `report_receivables_aging`, `report_sales`, `report_consumption_trend`, `report_inactive_partners`, `report_collection_efficiency`, `dashboard_today` | read-only |
 

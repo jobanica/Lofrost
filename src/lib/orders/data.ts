@@ -43,12 +43,6 @@ export async function getMyStore(): Promise<MyStore | null> {
   return (data as MyStore | null) ?? null;
 }
 
-export async function getBalance(partnerId: string): Promise<number> {
-  const supabase = await createClient();
-  const { data } = await supabase.rpc("get_partner_balances", { p_partner_id: partnerId });
-  return Number(data?.[0]?.balance_centavos ?? 0);
-}
-
 export type OrderItemRow = {
   id: string;
   product_id: string;

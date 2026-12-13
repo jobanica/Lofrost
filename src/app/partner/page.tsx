@@ -3,7 +3,8 @@ import { PageTitle } from "@/components/app-shell";
 import { Card, LinkButton, Section } from "@/components/bits";
 import { OrderListItem } from "@/components/order/order-view";
 import { getCurrentUser } from "@/lib/auth/session";
-import { getBalance, getMyStore, listOrders } from "@/lib/orders/data";
+import { getMyStore, listOrders } from "@/lib/orders/data";
+import { getBalanceSummary } from "@/lib/payments/data";
 import { formatPeso } from "@/lib/money";
 import { StoreNotReady } from "./no-store";
 
@@ -21,7 +22,10 @@ export default async function PartnerHome() {
     );
   }
 
-  const [balance, { orders }] = await Promise.all([getBalance(store.id), listOrders({ partnerId: store.id, limit: 10 })]);
+  const [{ balance, pendingGcash }, { orders }] = await Promise.all([
+    getBalanceSummary(store.id),
+    listOrders({ partnerId: store.id, limit: 10 }),
+  ]);
   const lastOrder = orders.find((o) => o.status !== "cancelled");
   const recent = orders.slice(0, 3);
 
@@ -32,6 +36,17 @@ export default async function PartnerHome() {
       <Card className="mb-5">
         <p className="text-base text-slate-600">{balance < 0 ? "Advance payment (credit)" : "Unpaid balance"}</p>
         <p className="text-3xl font-bold" data-testid="balance">{formatPeso(Math.abs(balance))}</p>
+        {pendingGcash > 0 ? (
+          <p className="mt-1 text-base text-amber-800">{formatPeso(pendingGcash)} sent by GCash, waiting for LOFROST to check.</p>
+        ) : null}
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <LinkButton href="/partner/pay" variant="secondary">
+            Pay with GCash
+          </LinkButton>
+          <LinkButton href="/partner/statement" variant="secondary">
+            Statement
+          </LinkButton>
+        </div>
       </Card>
 
       {store.status === "active" ? (

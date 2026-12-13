@@ -6,7 +6,8 @@ import { createClient } from "@/lib/supabase/server";
 import { signedUrls } from "@/lib/storage";
 import { formatDate } from "@/lib/dates";
 import { formatMobile } from "@/lib/phone";
-import { formatPeso } from "@/lib/money";
+import { formatBalance, formatPeso } from "@/lib/money";
+import { getBalanceSummary } from "@/lib/payments/data";
 import { describeSchedule } from "@/lib/schedule";
 import { PARTNER_STATUS, PARTNER_STATUS_TONE, PAYMENT_PREFERENCE } from "@/lib/labels";
 import { PARTNER_COLUMNS, type PartnerRow } from "../data";
@@ -29,7 +30,7 @@ export default async function PartnerPage(props: PageProps<"/admin/partners/[id]
   if (!data) notFound();
   const partner = data as unknown as PartnerRow;
 
-  const [login, collector, route, assignments, prices, products, photos] = await Promise.all([
+  const [login, collector, route, assignments, prices, products, photos, summary] = await Promise.all([
     partner.profile_id
       ? supabase.from("profiles").select("full_name, mobile, is_active").eq("id", partner.profile_id).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -47,6 +48,7 @@ export default async function PartnerPage(props: PageProps<"/admin/partners/[id]
     supabase.from("partner_prices").select("product_id, price_centavos").eq("partner_id", id),
     supabase.from("products").select("id, name, unit, selling_price_centavos, is_active").order("name"),
     signedUrls("partner-photos", partner.store_photo_path ? [partner.store_photo_path] : []),
+    getBalanceSummary(id),
   ]);
 
   const machineRows = (assignments.data ?? []) as unknown as AssignmentRow[];
@@ -69,6 +71,20 @@ export default async function PartnerPage(props: PageProps<"/admin/partners/[id]
         <PageTitle subtitle={partner.owner_name}>{partner.store_name}</PageTitle>
         <Badge tone={PARTNER_STATUS_TONE[partner.status]}>{PARTNER_STATUS[partner.status]}</Badge>
       </div>
+
+      <Card className="mb-8">
+        <p className="text-base text-slate-600">{summary.balance < 0 ? "Advance payment (credit)" : "Unpaid balance"}</p>
+        <p className="text-3xl font-bold" data-testid="balance">{formatBalance(summary.balance).replace(" advance", "")}</p>
+        {summary.pendingGcash > 0 ? (
+          <p className="mt-1 text-base text-amber-800">{formatPeso(summary.pendingGcash)} GCash waiting for check</p>
+        ) : null}
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          <LinkButton href={`/admin/payments/new?partner=${id}`}>Record payment</LinkButton>
+          <LinkButton href={`/admin/partners/${id}/statement`} variant="secondary">
+            Statement
+          </LinkButton>
+        </div>
+      </Card>
 
       <Section title="Details" action={<LinkButton href={`/admin/partners/${id}/edit`} variant="secondary">Edit</LinkButton>}>
         <Card>

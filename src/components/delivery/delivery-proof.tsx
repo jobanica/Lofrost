@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Badge, Card, Detail } from "@/components/bits";
 import { signedUrls } from "@/lib/storage";
 import { formatDateTime } from "@/lib/dates";
@@ -11,11 +12,14 @@ export async function DeliveryProof({
   payments,
   riderName,
   showPhoto = false,
+  receiptHref,
 }: {
   delivery: DeliveryRow | null;
   payments: OrderPaymentRow[];
   riderName?: string | null;
   showPhoto?: boolean;
+  /** Links each payment to its receipt page. */
+  receiptHref?: (paymentId: string) => string;
 }) {
   if (!delivery) return null;
   const urls = showPhoto ? await signedUrls("delivery-proofs", [delivery.photo_path]) : {};
@@ -54,7 +58,13 @@ export async function DeliveryProof({
                 <li key={p.id} className="flex flex-wrap items-center gap-2" data-testid="delivery-payment">
                   <span className="font-semibold">{formatPeso(p.amount_centavos)}</span>
                   <span>{PAYMENT_METHOD[p.method]}</span>
-                  <span className="text-sm text-slate-500">{p.receipt_no}</span>
+                  {receiptHref ? (
+                    <Link href={receiptHref(p.id)} className="text-sm text-brand-700 underline">
+                      {p.receipt_no}
+                    </Link>
+                  ) : (
+                    <span className="text-sm text-slate-500">{p.receipt_no}</span>
+                  )}
                   {p.method === "gcash" ? (
                     <Badge tone={p.status === "verified" ? "green" : p.status === "rejected" ? "red" : "amber"}>{PAYMENT_STATUS[p.status]}</Badge>
                   ) : null}

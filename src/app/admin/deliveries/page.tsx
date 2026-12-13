@@ -3,7 +3,7 @@ import { PageTitle } from "@/components/app-shell";
 import { Empty, Section } from "@/components/bits";
 import { OrderStatusBadge } from "@/components/order/order-view";
 import { createClient } from "@/lib/supabase/server";
-import { formatDate, isIsoDate, todayPH } from "@/lib/dates";
+import { addDays, formatDate, isIsoDate, todayPH } from "@/lib/dates";
 import { formatPeso } from "@/lib/money";
 import type { OrderStatus } from "@/lib/labels";
 
@@ -19,12 +19,6 @@ type Row = {
   partners: { store_name: string; barangay: string | null; routes: { name: string } | null } | null;
 };
 const COLUMNS = "id, order_no, status, total_centavos, rider_id, delivery_date, partners(store_name, barangay, routes(name))";
-
-function addDays(iso: string, n: number) {
-  const d = new Date(`${iso}T00:00:00Z`);
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-}
 
 function OrderLine({ o }: { o: Row }) {
   return (

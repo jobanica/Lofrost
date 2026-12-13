@@ -29,3 +29,8 @@ export function centavosToInput(centavos: number): string {
   if (!Number.isSafeInteger(centavos) || centavos < 0) throw new RangeError("Invalid centavos");
   return `${Math.floor(centavos / 100)}.${String(centavos % 100).padStart(2, "0")}`;
 }
+
+/** A balance for people: 19000 -> "₱190.00"; -11000 -> "₱110.00 advance"; 0 -> "₱0.00". */
+export function formatBalance(centavos: number): string {
+  return centavos < 0 ? `${formatPeso(-centavos)} advance` : formatPeso(centavos);
+}

@@ -17,7 +17,7 @@ export function AppShell({
 }) {
   return (
     <div className="mx-auto flex min-h-screen max-w-3xl flex-col">
-      <header className="sticky top-0 z-10 bg-brand-600 text-white shadow">
+      <header className="sticky top-0 z-10 bg-brand-600 text-white shadow print:hidden">
         <div className="flex items-center justify-between gap-3 px-4 py-3">
           <div>
             <p className="text-lg font-bold tracking-wide">LOFROST</p>

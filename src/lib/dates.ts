@@ -37,3 +37,10 @@ export function formatDateTime(timestamp: string): string {
     timeZone: TZ,
   }).format(new Date(timestamp));
 }
+
+/** Adds n days to a YYYY-MM-DD date. */
+export function addDays(isoDate: string, n: number): string {
+  const d = new Date(`${isoDate}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}

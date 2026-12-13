@@ -128,7 +128,7 @@ export default async function AdminOrderDetail({ params, searchParams }: PagePro
 
       {proof ? (
         <Section title="Delivery">
-          <DeliveryProof delivery={proof.delivery} payments={proof.payments} riderName={riderName} showPhoto />
+          <DeliveryProof delivery={proof.delivery} payments={proof.payments} riderName={riderName} showPhoto receiptHref={(pid) => `/admin/payments/${pid}`} />
         </Section>
       ) : null}
 

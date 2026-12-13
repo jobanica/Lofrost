@@ -1,7 +1,7 @@
 # LOFROST — Progress
 
 ## Current status
-**Phase 5 — done, waiting for owner review.** Next: Phase 6 (ledger, payments, GCash verification, statement of account) after approval.
+**Phase 6 — done, waiting for owner review.** Next: Phase 7 (collection schedules, auto-generated tasks, collector screen, remittance) after approval.
 
 ## Phases
 | # | Phase | Status |
@@ -10,12 +10,53 @@
 | 2 | Partners, machines, products/pricing (admin CRUD) | Done (approved) |
 | 3 | Partner ordering app (catalog, cart, order again, order status) | Done (approved) |
 | 4 | Inventory + movement log | Done (approved) |
-| 5 | Order confirmation, packing, rider delivery screen with payment capture | **Done — in review** |
-| 6 | Ledger, payments, GCash verification, statement of account | Not started |
+| 5 | Order confirmation, packing, rider delivery screen with payment capture | Done (approved) |
+| 6 | Ledger, payments, GCash verification, statement of account | **Done — in review** |
 | 7 | Collection schedules, auto-generated tasks, collector screen, remittance | Not started |
 | 8 | Dashboard + reports + CSV export | Not started |
 | 9 | Notifications, PWA install, offline queue | Not started |
 | 10 | Hardening: tests for money logic, RLS tests, performance, audit review | Not started |
+
+## Phase 6 — what was built
+**Database** — `supabase/migrations/20261212001100_payments.sql`
+- `record_payment` — partner: "Pay with GCash" for their own store (ref no. + screenshot), waits
+  for checking. Admin: cash or GCash received at the office, on the date picked (not in the
+  future); counts at once. Partial payments and overpayments allowed (Q11).
+- `verify_gcash_payment` / `reject_gcash_payment` — admin checks a pending GCash: "Money received"
+  posts the credit (dated the day it was paid); "Reject" needs a reason the store can see, posts
+  nothing, and lets the store send the same ref no. again correctly.
+- `reverse_ledger_entry` — fixes a mistake (Q3) with an equal and opposite entry dated today; the
+  reason is kept; each entry once; corrections cannot be corrected.
+- `get_statement` — opening balance, every order / payment / correction with the running balance,
+  closing balance, GCash still waiting. Admin: any store; partner: own store only.
+- GCash ref nos. are cleaned (spaces/dashes removed) and can never be used twice (unless rejected).
+
+**Partner screens**
+- **Home** — balance, GCash waiting note, "Pay with GCash" and "Statement" buttons.
+- **Pay with GCash** — amount (starts at what is owed), ref no., screenshot; double tap sends once.
+- **Payments** — balance + history (cash, GCash, waiting / received / rejected with reason).
+- **Receipt** per payment (RC-…) — amount, date, how, where, who received it, when checked;
+  "not yet received" while waiting; "cancelled" if corrected; "Save as PDF / Print" to send.
+- **Statement** — this month / last month / any dates; printable / save as PDF (Q13).
+- Delivery payments on the order page link to their receipts.
+
+**Admin screens**
+- **Payments** (new menu item) — "GCash to check" (oldest first) and all payments with filters.
+- **Check GCash** page — amount + ref no. to look for, the screenshot, "Money received" or
+  "Not in GCash — reject"; then "Next GCash to check".
+- **Record a payment** — store (shows balance now), cash / GCash, amount, date, ref no.,
+  optional screenshot, notes.
+- **Partner page** — balance, "Record payment", "Statement". **Statement** has "Correct this" on
+  each line (reason required, two steps).
+- **Dashboard** — "N GCash payments to check" alert.
+
+**Tests**
+- `npm run test:db` — 268 pgTAP assertions (50 new: partner GCash rules, screenshot folder, ref
+  cleaning + uniqueness, idempotency, verify / reject, office cash + GCash, future date refused,
+  overpayment as advance, reversals, statement maths + running balance, role and store isolation,
+  audit actor).
+- `npm test` — 79 unit tests (8 new: statement periods, balance text, payment forms).
+- Browser run on a phone-size screen: 37/37 checks; Phase 5 browser run still 41/41.
 
 ## Phase 5 — what was built
 **Database** — `supabase/migrations/20261212001000_delivery.sql`
@@ -224,13 +265,25 @@
 - Phase 5: admin can record a delivery on the rider's behalf (fallback when the rider's phone fails).
 - Phase 5: delivered orders cannot be cancelled; mistakes are fixed with a reversal in Phase 6 (Q3).
 - Phase 5: changing quantities keeps the price the store ordered at (no re-pricing).
+- 2026-12-13 Phase 5 approved.
+- Phase 6: a GCash payment recorded by admin counts at once (admin is the one who checks GCash);
+  screenshot optional for admin, required for partners and riders.
+- Phase 6: cash received at the office has no collector, so it is never part of a remittance.
+- Phase 6: a verified payment is dated the day it was paid, even if checked a day later.
+- Phase 6: a correction is dated the day it is made. Correcting a verified GCash does not free
+  its ref no. Correcting an order charge removes the whole charge (fix quantities before delivery).
+- Phase 6: riders record payments only at delivery for now; payments at collections come in Phase 7.
+- Phase 6: receipts are LOFROST "payment receipts", not BIR official receipts.
 
 ## Open questions for the owner
-_(none blocking Phase 6)_
+_(none blocking Phase 7)_
+- GCash recorded by admin counts at once (no second "check" step). OK, or should it also wait?
 - Should a stock-in update the product's cost price? (Currently: no — cost is changed under Products.)
 - Removing/replacing a photo does not delete the old file from storage (small, harmless; can be
   cleaned up later if wanted).
 
-## Next (Phase 6, after approval)
-Ledger and payments: record payments outside deliveries, admin verifies/rejects GCash (with
-screenshot), reversals for mistakes, partner statement of account with running balance.
+## Next (Phase 7, after approval)
+Collection schedules: tasks made every morning at 6:00 AM for stores due today that still owe
+(minus GCash waiting, Q9); collector screen (Collected / Partial / Not collected with reason,
+promised date → task that day, Q10); cash on hand; admin records remittance, expected vs
+remitted, shortages flagged.
