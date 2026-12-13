@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { FilterTabs } from "@/components/bits";
 
 /** Plain download link to the CSV route (a real <a>, not prefetched). */
 export function CsvLink({ report, params = {} }: { report: string; params?: Record<string, string> }) {
@@ -36,22 +37,7 @@ export function Figure({ label, children, strong = false, testId }: { label: str
   );
 }
 
-/** Option chips that are plain links (?key=value). */
+/** Option tabs that are plain links (?key=value). */
 export function Chips({ items, current, label }: { items: { key: string; label: string; href: string }[]; current: string; label: string }) {
-  return (
-    <nav className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1" aria-label={label}>
-      {items.map((i) => (
-        <Link
-          key={i.key}
-          href={i.href}
-          aria-current={i.key === current ? "page" : undefined}
-          className={`flex min-h-11 shrink-0 items-center rounded-full px-4 text-base font-medium ring-1 ${
-            i.key === current ? "bg-brand-600 text-white ring-brand-600" : "bg-white text-slate-700 ring-slate-300"
-          }`}
-        >
-          {i.label}
-        </Link>
-      ))}
-    </nav>
-  );
+  return <FilterTabs label={label} items={items.map((i) => ({ label: i.label, href: i.href, active: i.key === current }))} />;
 }

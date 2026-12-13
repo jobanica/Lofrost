@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Badge, Card } from "@/components/bits";
+import { Badge, Card, FilterTabs } from "@/components/bits";
 import { formatDate, formatDateTime } from "@/lib/dates";
 import { formatBalance, formatPeso } from "@/lib/money";
 import type { Statement, StatementEntry } from "@/lib/payments/data";
@@ -26,22 +26,16 @@ export function PeriodPicker({
     const qs = q.toString();
     return qs ? `${basePath}?${qs}` : basePath;
   };
-  const chip = (key: StatementPeriod["period"], label: string) => (
-    <Link
-      href={href(key)}
-      className={`flex min-h-11 items-center rounded-full px-4 text-base font-medium ring-1 ${
-        period.period === key ? "bg-brand-600 text-white ring-brand-600" : "bg-white text-slate-700 ring-slate-300"
-      }`}
-    >
-      {label}
-    </Link>
-  );
   return (
     <div className="mb-5 space-y-3 print:hidden">
-      <div className="flex flex-wrap gap-2">
-        {chip("this_month", "This month")}
-        {chip("last_month", "Last month")}
-      </div>
+      <FilterTabs
+        label="Period"
+        className=""
+        items={[
+          { label: "This month", href: href("this_month"), active: period.period === "this_month" },
+          { label: "Last month", href: href("last_month"), active: period.period === "last_month" },
+        ]}
+      />
       <form method="get" action={basePath} className="flex flex-wrap items-end gap-2">
         <input type="hidden" name="period" value="custom" />
         {Object.entries(keep).map(([k, v]) => (

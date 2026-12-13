@@ -3,10 +3,18 @@ import type { ReactNode } from "react";
 import type { CurrentUser } from "@/lib/auth/session";
 import { LogoWide } from "./brand";
 import { LogoutButton } from "./logout-button";
+import { Icon } from "./nav-icons";
+import { SideNav, TopNav, type NavItem } from "./nav-links";
 
-export type NavItem = { href: string; label: string };
+export type { NavItem };
 
-/** Header + simple nav shared by the admin, staff and partner sections. */
+const ROLE_LABEL: Record<CurrentUser["role"], string> = { admin: "Admin", staff: "Staff", partner: "Store owner" };
+
+/**
+ * Page frame shared by the admin, staff and partner sections.
+ * Computer/tablet (lg): navy menu on the left, the page in a white panel beside it.
+ * Phone: navy top bar with a scrolling row of menu items.
+ */
 export function AppShell({
   user,
   nav,
@@ -19,60 +27,91 @@ export function AppShell({
   alerts?: { href: string; unread: number };
   children: ReactNode;
 }) {
+  const home = nav[0]?.href ?? "/";
   return (
-    <div className="mx-auto flex min-h-screen max-w-3xl flex-col">
-      <header className="sticky top-0 z-10 bg-brand-900 text-white shadow print:hidden">
+    <div className="min-h-screen lg:flex lg:p-4 print:block print:p-0">
+      <aside className="hidden w-64 shrink-0 rounded-l-[28px] bg-brand-900 text-white lg:block print:hidden">
+        <div className="sticky top-4 flex h-[calc(100vh-2rem)] flex-col">
+          <Link href={home} className="block px-7 pt-7 pb-3" aria-label="LOFROST home">
+            <LogoWide height={44} />
+          </Link>
+          <div className="flex-1 overflow-y-auto pt-3">
+            <SideNav items={nav} />
+          </div>
+          <div className="border-t border-white/10 px-4 py-4">
+            <LogoutButton variant="side" />
+          </div>
+        </div>
+      </aside>
+
+      <header className="sticky top-0 z-10 rounded-b-3xl bg-brand-900 text-white shadow lg:hidden print:hidden">
         <div className="flex items-center justify-between gap-3 px-4 py-3">
           <div className="min-w-0">
-            <LogoWide height={36} />
+            <Link href={home} aria-label="LOFROST home">
+              <LogoWide height={36} />
+            </Link>
             <p className="mt-1 truncate text-sm text-brand-100">{user.fullName}</p>
           </div>
           <div className="flex items-center gap-2">
-            {alerts ? (
-              <Link
-                href={alerts.href}
-                data-testid="bell"
-                aria-label={alerts.unread > 0 ? `Notifications, ${alerts.unread} new` : "Notifications"}
-                className="relative flex h-12 w-12 items-center justify-center rounded-xl ring-1 ring-white/60 active:bg-brand-800"
-              >
-                <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
-                  <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" strokeLinecap="round" strokeLinejoin="round" />
-                  <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-                {alerts.unread > 0 ? (
-                  <span className="absolute -top-1.5 -right-1.5 min-w-6 rounded-full bg-red-600 px-1.5 text-center text-sm font-bold leading-6 text-white">
-                    {alerts.unread > 99 ? "99+" : alerts.unread}
-                  </span>
-                ) : null}
-              </Link>
-            ) : null}
+            {alerts ? <Bell alerts={alerts} variant="header" /> : null}
             <LogoutButton />
           </div>
         </div>
-        {nav.length > 0 ? (
-          <nav className="flex gap-1 overflow-x-auto px-2 pb-2">
-            {nav.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="flex min-h-11 shrink-0 items-center rounded-lg px-3 text-base font-medium text-white/90 active:bg-brand-800"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-        ) : null}
+        {nav.length > 0 ? <TopNav items={nav} /> : null}
       </header>
-      <main className="flex-1 px-4 py-5">{children}</main>
+
+      <div className="min-w-0 flex-1 lg:rounded-r-[28px] lg:bg-white lg:shadow-[0_8px_30px_rgba(8,28,65,0.06)] print:shadow-none">
+        <div className="hidden items-center justify-end gap-3 px-8 pt-6 lg:flex print:hidden">
+          {alerts ? <Bell alerts={alerts} variant="panel" /> : null}
+          <div className="flex items-center gap-3 rounded-full py-1 pr-4 pl-1 ring-1 ring-slate-200">
+            <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-100 text-base font-bold text-brand-800">
+              {initials(user.fullName)}
+            </span>
+            <span className="leading-tight">
+              <span className="block text-sm font-semibold text-slate-900">{user.fullName}</span>
+              <span className="block text-xs text-slate-500">{ROLE_LABEL[user.role]}</span>
+            </span>
+          </div>
+        </div>
+        <main className="mx-auto w-full max-w-3xl px-4 py-5 lg:max-w-5xl lg:px-10 lg:pt-2 lg:pb-10">{children}</main>
+      </div>
     </div>
+  );
+}
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  const letters = parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : (parts[0] ?? "?").slice(0, 2);
+  return letters.toUpperCase();
+}
+
+function Bell({ alerts, variant }: { alerts: { href: string; unread: number }; variant: "header" | "panel" }) {
+  return (
+    <Link
+      href={alerts.href}
+      data-testid={variant === "header" ? "bell" : "bell-panel"}
+      aria-label={alerts.unread > 0 ? `Notifications, ${alerts.unread} new` : "Notifications"}
+      className={`relative flex h-12 w-12 items-center justify-center rounded-xl ${
+        variant === "header"
+          ? "ring-1 ring-white/60 active:bg-brand-800"
+          : "bg-brand-50 text-brand-700 hover:bg-brand-100"
+      }`}
+    >
+      <Icon name="bell" />
+      {alerts.unread > 0 ? (
+        <span className="absolute -top-1.5 -right-1.5 min-w-6 rounded-full bg-red-600 px-1.5 text-center text-sm font-bold leading-6 text-white">
+          {alerts.unread > 99 ? "99+" : alerts.unread}
+        </span>
+      ) : null}
+    </Link>
   );
 }
 
 export function PageTitle({ children, subtitle }: { children: ReactNode; subtitle?: ReactNode }) {
   return (
     <div className="mb-5">
-      <h1 className="text-2xl font-bold text-slate-900">{children}</h1>
-      {subtitle ? <p className="mt-1 text-base text-slate-600">{subtitle}</p> : null}
+      <h1 className="text-2xl font-extrabold tracking-tight text-slate-900 lg:text-3xl">{children}</h1>
+      {subtitle ? <p className="mt-1 text-base text-slate-500">{subtitle}</p> : null}
     </div>
   );
 }

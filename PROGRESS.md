@@ -547,5 +547,12 @@ Still to do (owner):
 - Logo shown on: login (stacked logo), the header of every screen (wide logo on navy), payment
   receipts and statements. Service worker cache bumped to `lofrost-static-v2` and now caches `/brand/`.
 
+- Layout redesign (owner's reference picture, in LOFROST colours): on computers/tablets (1024px+) a
+  navy menu on the left with icons, the open page shown as a white tab joined to a white page panel,
+  and the bell + name at the top right. Phones keep the navy top bar, with the open page as a white
+  pill. Filter rows are now underlined tabs, status pills have a coloured dot, and order lists
+  become a table with column names on wide screens (1280px+; cards below that). Styling only: no new
+  features, pages or data.
+
 ## Next
 After go-live: answer the open questions above, then use it with a few stores first.

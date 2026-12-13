@@ -10,12 +10,12 @@ export default async function PartnerLayout({ children }: LayoutProps<"/partner"
       user={user}
       alerts={{ href: "/partner/notifications", unread }}
       nav={[
-        { href: "/partner", label: "Home" },
-        { href: "/partner/order", label: "Order" },
-        { href: "/partner/orders", label: "My orders" },
-        { href: "/partner/payments", label: "Payments" },
-        { href: "/partner/statement", label: "Statement" },
-        { href: "/account/pin", label: "Change PIN" },
+        { href: "/partner", label: "Home", icon: "home" },
+        { href: "/partner/order", label: "Order", icon: "cart" },
+        { href: "/partner/orders", label: "My orders", icon: "list" },
+        { href: "/partner/payments", label: "Payments", icon: "wallet" },
+        { href: "/partner/statement", label: "Statement", icon: "file" },
+        { href: "/account/pin", label: "Change PIN", icon: "key" },
       ]}
     >
       {children}

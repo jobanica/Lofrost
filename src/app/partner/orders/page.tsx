@@ -1,6 +1,6 @@
 import { PageTitle } from "@/components/app-shell";
 import { Empty, LinkButton } from "@/components/bits";
-import { OrderListItem } from "@/components/order/order-view";
+import { OrderListHeader, OrderListItem } from "@/components/order/order-view";
 import { getMyStore, listOrders } from "@/lib/orders/data";
 import { StoreNotReady } from "../no-store";
 
@@ -27,11 +27,14 @@ export default async function PartnerOrdersPage() {
           {store.status === "active" ? <LinkButton href="/partner/order" className="w-full">Place order</LinkButton> : null}
         </div>
       ) : (
-        <ul className="space-y-3">
-          {orders.map((o) => (
-            <OrderListItem key={o.id} order={o} href={`/partner/orders/${o.id}`} />
-          ))}
-        </ul>
+        <>
+          <OrderListHeader />
+          <ul className="space-y-3 xl:space-y-2">
+            {orders.map((o) => (
+              <OrderListItem key={o.id} order={o} href={`/partner/orders/${o.id}`} />
+            ))}
+          </ul>
+        </>
       )}
     </>
   );

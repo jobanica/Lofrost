@@ -14,6 +14,8 @@
   --color-brand-800: #0e2c58;
   --color-brand-900: #081c41;
   --color-cream: #fdfbf6;
+  /* Page background behind the white panel and cards. */
+  --color-canvas: #eef3f9;
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
@@ -22,5 +24,33 @@ html {
 }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
+  @apply bg-canvas text-slate-900 antialiased;
+}
+
+/* Computer menu: the open page is a white tab that flows into the white panel on its right.
+   The two pseudo-elements draw the curved corners above and below it. */
+.nav-tab::before,
+.nav-tab::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  width: 20px;
+  height: 20px;
+  pointer-events: none;
+}
+.nav-tab::before {
+  top: -20px;
+  border-bottom-right-radius: 20px;
+  box-shadow: 6px 6px 0 6px #fff;
+}
+.nav-tab::after {
+  bottom: -20px;
+  border-top-right-radius: 20px;
+  box-shadow: 6px -6px 0 6px #fff;
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
 }

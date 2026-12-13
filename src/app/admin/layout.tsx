@@ -10,20 +10,20 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
       user={user}
       alerts={{ href: "/admin/notifications", unread }}
       nav={[
-        { href: "/admin", label: "Dashboard" },
-        { href: "/admin/orders", label: "Orders" },
-        { href: "/admin/deliveries", label: "Deliveries" },
-        { href: "/admin/payments", label: "Payments" },
-        { href: "/admin/collections", label: "Collections" },
-        { href: "/admin/remittances", label: "Remittances" },
-        { href: "/admin/reports", label: "Reports" },
-        { href: "/admin/partners", label: "Partners" },
-        { href: "/admin/products", label: "Products" },
-        { href: "/admin/inventory", label: "Inventory" },
-        { href: "/admin/machines", label: "Machines" },
-        { href: "/admin/routes", label: "Routes" },
-        { href: "/admin/users", label: "Users" },
-        { href: "/account/pin", label: "Change PIN" },
+        { href: "/admin", label: "Dashboard", icon: "dashboard" },
+        { href: "/admin/orders", label: "Orders", icon: "cart" },
+        { href: "/admin/deliveries", label: "Deliveries", icon: "truck" },
+        { href: "/admin/payments", label: "Payments", icon: "wallet" },
+        { href: "/admin/collections", label: "Collections", icon: "coins" },
+        { href: "/admin/remittances", label: "Remittances", icon: "send" },
+        { href: "/admin/reports", label: "Reports", icon: "chart" },
+        { href: "/admin/partners", label: "Partners", icon: "store" },
+        { href: "/admin/products", label: "Products", icon: "box" },
+        { href: "/admin/inventory", label: "Inventory", icon: "stock" },
+        { href: "/admin/machines", label: "Machines", icon: "machine" },
+        { href: "/admin/routes", label: "Routes", icon: "route" },
+        { href: "/admin/users", label: "Users", icon: "users" },
+        { href: "/account/pin", label: "Change PIN", icon: "key" },
       ]}
     >
       {children}

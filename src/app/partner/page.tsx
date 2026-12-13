@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PageTitle } from "@/components/app-shell";
 import { Card, LinkButton, Section } from "@/components/bits";
-import { OrderListItem } from "@/components/order/order-view";
+import { OrderListHeader, OrderListItem } from "@/components/order/order-view";
 import { getCurrentUser } from "@/lib/auth/session";
 import { getMyStore, listOrders } from "@/lib/orders/data";
 import { getBalanceSummary } from "@/lib/payments/data";
@@ -88,11 +88,14 @@ export default async function PartnerHome() {
         {recent.length === 0 ? (
           <p className="text-base text-slate-600">No orders yet.</p>
         ) : (
-          <ul className="space-y-3">
-            {recent.map((o) => (
-              <OrderListItem key={o.id} order={o} href={`/partner/orders/${o.id}`} />
-            ))}
-          </ul>
+          <>
+            <OrderListHeader />
+            <ul className="space-y-3 xl:space-y-2">
+              {recent.map((o) => (
+                <OrderListItem key={o.id} order={o} href={`/partner/orders/${o.id}`} />
+              ))}
+            </ul>
+          </>
         )}
       </Section>
     </>
