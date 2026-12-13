@@ -5,6 +5,7 @@ import { formatDate, formatDateTime } from "@/lib/dates";
 import { formatBalance, formatPeso } from "@/lib/money";
 import type { Statement, StatementEntry } from "@/lib/payments/data";
 import type { StatementPeriod } from "@/lib/statement";
+import { LogoWide } from "@/components/brand";
 
 /**
  * This month / Last month / pick dates. Plain GET form, so it works without JavaScript.
@@ -89,7 +90,7 @@ export function StatementView({
     <div className="space-y-4">
       <Card className="print:shadow-none print:ring-0">
         <div className="mb-3 border-b border-slate-100 pb-3">
-          <p className="text-lg font-bold tracking-wide text-brand-700">LOFROST</p>
+          <LogoWide height={32} className="mb-1" />
           <p className="text-base font-semibold">Statement of account</p>
           <p className="text-base">
             {s.store_name} · {s.owner_name}

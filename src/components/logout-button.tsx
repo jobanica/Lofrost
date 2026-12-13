@@ -14,7 +14,7 @@ export function LogoutButton() {
         if (await clearOfflineData()) await logoutAction();
       }}
     >
-      <button type="submit" className="min-h-12 rounded-xl px-4 text-base font-medium ring-1 ring-white/60 active:bg-brand-700">
+      <button type="submit" className="min-h-12 rounded-xl px-4 text-base font-medium ring-1 ring-white/60 active:bg-brand-800">
         Log out
       </button>
     </form>

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { CurrentUser } from "@/lib/auth/session";
+import { LogoWide } from "./brand";
 import { LogoutButton } from "./logout-button";
 
 export type NavItem = { href: string; label: string };
@@ -20,11 +21,11 @@ export function AppShell({
 }) {
   return (
     <div className="mx-auto flex min-h-screen max-w-3xl flex-col">
-      <header className="sticky top-0 z-10 bg-brand-600 text-white shadow print:hidden">
+      <header className="sticky top-0 z-10 bg-brand-900 text-white shadow print:hidden">
         <div className="flex items-center justify-between gap-3 px-4 py-3">
-          <div>
-            <p className="text-lg font-bold tracking-wide">LOFROST</p>
-            <p className="text-sm text-brand-100">{user.fullName}</p>
+          <div className="min-w-0">
+            <LogoWide height={36} />
+            <p className="mt-1 truncate text-sm text-brand-100">{user.fullName}</p>
           </div>
           <div className="flex items-center gap-2">
             {alerts ? (
@@ -32,7 +33,7 @@ export function AppShell({
                 href={alerts.href}
                 data-testid="bell"
                 aria-label={alerts.unread > 0 ? `Notifications, ${alerts.unread} new` : "Notifications"}
-                className="relative flex h-12 w-12 items-center justify-center rounded-xl ring-1 ring-white/60 active:bg-brand-700"
+                className="relative flex h-12 w-12 items-center justify-center rounded-xl ring-1 ring-white/60 active:bg-brand-800"
               >
                 <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden>
                   <path d="M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9" strokeLinecap="round" strokeLinejoin="round" />
@@ -54,7 +55,7 @@ export function AppShell({
               <Link
                 key={item.href}
                 href={item.href}
-                className="flex min-h-11 shrink-0 items-center rounded-lg px-3 text-base font-medium text-white/90 active:bg-brand-700"
+                className="flex min-h-11 shrink-0 items-center rounded-lg px-3 text-base font-medium text-white/90 active:bg-brand-800"
               >
                 {item.label}
               </Link>

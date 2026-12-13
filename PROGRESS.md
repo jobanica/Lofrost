@@ -536,5 +536,16 @@ Still to do (owner):
 - Create the first admin (`npm run user:create`), then load stores, products and staff.
 - Vercel Hobby is for non-commercial use only: move to Pro before running the business on it.
 
+## Branding (2026-12-13)
+- The owner's logos are in `assets/brand/` (originals). `scripts/make-brand-assets.py` cuts the
+  white background off and writes the app's copies: `public/brand/logo-*.webp`, the app icons in
+  `public/icons/` (normal, maskable, Apple) and `src/app/favicon.ico`. Rerun it if the logo changes
+  (needs Python with Pillow, numpy, scipy).
+- Colours taken from the logo: navy `#081c41` (header, phone status bar), ice blue `#9ad7f8`,
+  snowflake blue `#78c2f4`. The Tailwind `brand-*` scale in `globals.css` is built from these;
+  every text/background pair used passes contrast (WCAG AA).
+- Logo shown on: login (stacked logo), the header of every screen (wide logo on navy), payment
+  receipts and statements. Service worker cache bumped to `lofrost-static-v2` and now caches `/brand/`.
+
 ## Next
 After go-live: answer the open questions above, then use it with a few stores first.

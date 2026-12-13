@@ -4,6 +4,7 @@ import { formatDate, formatDateTime } from "@/lib/dates";
 import { formatPeso } from "@/lib/money";
 import { PAYMENT_METHOD, PAYMENT_SOURCE, PAYMENT_STATUS, PAYMENT_STATUS_TONE, type PaymentStatus } from "@/lib/labels";
 import type { PaymentRow } from "@/lib/payments/data";
+import { LogoWide } from "@/components/brand";
 
 export function PaymentStatusBadge({ status }: { status: PaymentStatus }) {
   return <Badge tone={PAYMENT_STATUS_TONE[status]}>{PAYMENT_STATUS[status]}</Badge>;
@@ -56,7 +57,7 @@ export function Receipt({
     <Card className="print:shadow-none print:ring-0">
       <div className="mb-3 flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
         <div>
-          <p className="text-lg font-bold tracking-wide text-brand-700">LOFROST</p>
+          <LogoWide height={32} className="mb-1" />
           <p className="text-sm text-slate-500">Payment receipt</p>
         </div>
         <div className="text-right">

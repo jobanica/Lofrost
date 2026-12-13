@@ -1,5 +1,5 @@
 /* LOFROST service worker: phone notifications, and rider/collector screens that open without signal. */
-const STATIC_CACHE = "lofrost-static-v1";
+const STATIC_CACHE = "lofrost-static-v2";
 const PAGES_CACHE = "lofrost-pages-v1";
 const KEEP = [STATIC_CACHE, PAGES_CACHE];
 
@@ -10,7 +10,7 @@ const OFFLINE_HTML = `<!doctype html><html lang="en"><head><meta charset="utf-8"
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>No signal · LOFROST</title>
 <style>body{font-family:system-ui,sans-serif;margin:0;padding:24px;color:#0f172a;background:#f8fafc}
 h1{font-size:22px}p{font-size:17px;line-height:1.5}a{display:inline-block;margin-top:12px;padding:14px 20px;
-border-radius:12px;background:#0b7fd1;color:#fff;text-decoration:none;font-weight:600;font-size:17px}</style></head>
+border-radius:12px;background:#1a4d8f;color:#fff;text-decoration:none;font-weight:600;font-size:17px}</style></head>
 <body><h1>No signal</h1><p>This page is not saved on this phone. Open it again when you have signal.</p>
 <a href="/staff">Go to my list</a></body></html>`;
 
@@ -114,7 +114,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   // Build files never change (their names change instead): keep them.
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/")) {
+  if (url.pathname.startsWith("/_next/static/") || url.pathname.startsWith("/icons/") || url.pathname.startsWith("/brand/")) {
     event.respondWith(staticAsset(request));
   }
   // Everything else (data, server actions, photos) always goes to the network.

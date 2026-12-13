@@ -1,12 +1,19 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand-50: #eef9ff;
-  --color-brand-100: #d8f0ff;
-  --color-brand-500: #1d9bf0;
-  --color-brand-600: #0b7fd1;
-  --color-brand-700: #0a65a8;
-  --color-brand-900: #0b3a5e;
+  /* From the LOFROST logo: navy #081c41 (900), ice blue #9ad7f8 (300), snowflake blue #78c2f4 (400).
+     600 = buttons (white text 8.4:1), 700 = links / pressed (10.6:1 on white). */
+  --color-brand-50: #eef8fe;
+  --color-brand-100: #d8effc;
+  --color-brand-200: #b6e1fa;
+  --color-brand-300: #9ad7f8;
+  --color-brand-400: #78c2f4;
+  --color-brand-500: #3b86c8;
+  --color-brand-600: #1a4d8f;
+  --color-brand-700: #143e75;
+  --color-brand-800: #0e2c58;
+  --color-brand-900: #081c41;
+  --color-cream: #fdfbf6;
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
