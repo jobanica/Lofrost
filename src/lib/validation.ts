@@ -492,3 +492,12 @@ export const assignCollectorSchema = z.object({
   task_id: z.uuid(),
   collector_id: z.uuid({ error: "Choose a collector." }),
 });
+
+// Phase 8: "store not ordering" alert after this many days (app_settings).
+export const inactiveDaysSchema = z.object({
+  inactive_partner_days: z.coerce
+    .number({ error: "Enter the number of days." })
+    .int({ error: "Enter whole days." })
+    .min(1, { error: "Enter 1 to 365 days." })
+    .max(365, { error: "Enter 1 to 365 days." }),
+});

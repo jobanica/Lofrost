@@ -6,11 +6,28 @@ import { formatBalance, formatPeso } from "@/lib/money";
 import type { Statement, StatementEntry } from "@/lib/payments/data";
 import type { StatementPeriod } from "@/lib/statement";
 
-/** This month / Last month / pick dates. Plain GET form, so it works without JavaScript. */
-export function PeriodPicker({ basePath, period }: { basePath: string; period: StatementPeriod }) {
+/**
+ * This month / Last month / pick dates. Plain GET form, so it works without JavaScript.
+ * `keep` = other URL options to carry along (e.g. a report's grouping).
+ */
+export function PeriodPicker({
+  basePath,
+  period,
+  keep = {},
+}: {
+  basePath: string;
+  period: StatementPeriod;
+  keep?: Record<string, string>;
+}) {
+  const href = (key: StatementPeriod["period"]) => {
+    const q = new URLSearchParams(keep);
+    if (key !== "this_month") q.set("period", key);
+    const qs = q.toString();
+    return qs ? `${basePath}?${qs}` : basePath;
+  };
   const chip = (key: StatementPeriod["period"], label: string) => (
     <Link
-      href={key === "this_month" ? basePath : `${basePath}?period=${key}`}
+      href={href(key)}
       className={`flex min-h-11 items-center rounded-full px-4 text-base font-medium ring-1 ${
         period.period === key ? "bg-brand-600 text-white ring-brand-600" : "bg-white text-slate-700 ring-slate-300"
       }`}
@@ -26,6 +43,9 @@ export function PeriodPicker({ basePath, period }: { basePath: string; period: S
       </div>
       <form method="get" action={basePath} className="flex flex-wrap items-end gap-2">
         <input type="hidden" name="period" value="custom" />
+        {Object.entries(keep).map(([k, v]) => (
+          <input key={k} type="hidden" name={k} value={v} />
+        ))}
         <label className="block">
           <span className="mb-1 block text-sm font-medium text-slate-700">From</span>
           <input type="date" name="from" defaultValue={period.from} required className="min-h-12 rounded-xl border border-slate-300 bg-white px-3 text-base" />

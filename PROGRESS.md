@@ -1,7 +1,7 @@
 # LOFROST — Progress
 
 ## Current status
-**Phase 7 — done, waiting for owner review.** Next: Phase 8 (dashboard, reports, CSV export) after approval.
+**Phase 8 — done, waiting for owner review.** Next: Phase 9 (notifications, PWA install, offline queue) after approval.
 
 ## Phases
 | # | Phase | Status |
@@ -12,10 +12,44 @@
 | 4 | Inventory + movement log | Done (approved) |
 | 5 | Order confirmation, packing, rider delivery screen with payment capture | Done (approved) |
 | 6 | Ledger, payments, GCash verification, statement of account | Done (approved) |
-| 7 | Collection schedules, auto-generated tasks, collector screen, remittance | **Done — in review** |
-| 8 | Dashboard + reports + CSV export | Not started |
+| 7 | Collection schedules, auto-generated tasks, collector screen, remittance | Done (approved) |
+| 8 | Dashboard + reports + CSV export | **Done — in review** |
 | 9 | Notifications, PWA install, offline queue | Not started |
 | 10 | Hardening: tests for money logic, RLS tests, performance, audit review | Not started |
+
+## Phase 8 — what was built
+**Database** — `supabase/migrations/20261212001300_reports.sql` (read-only functions, admin only)
+- `dashboard_today` — new orders to confirm / placed today, deliveries to do (and late) / delivered
+  today, collections left of today's list + amount still to collect + collected, cash expected
+  from staff (not yet handed over), GCash to check, stores not ordering.
+- `report_receivables_aging` — each store that owes, split into Today / 1–7 / 8–14 / 15–30 /
+  over 30 days since delivery (Q14). Payments pay the oldest delivery first; a corrected entry and
+  its correction are left out. The parts add up to the ledger balance.
+- `report_sales(from, to, by)` — by store, product, day, week (Mon–Sun) or month: orders, qty
+  (per product), sales, cost (saved when the order went out), gross profit.
+- `report_consumption_trend(8)` — premix packs per week per active store for the last 8 full
+  weeks + this week so far; last 4 weeks vs the 4 before; slowest-down first.
+- `report_inactive_partners` — active stores with no order in X days (setting, default 14;
+  cancelled orders do not count; a store that never ordered counts from the day it was added).
+- `report_collection_efficiency(from, to)` — per collector: stores to visit, visited, collected /
+  partial / not collected (and why) / not visited / already paid, amount to collect vs collected.
+
+**Admin screens**
+- **Dashboard** — "Today" tiles (orders, deliveries, collections, cash expected from staff, GCash
+  to check) and alerts (GCash to check, low stock, stores not ordering).
+- **Reports** (new menu item) — Unpaid by age · Sales and profit · Premix per week (small bar per
+  week) · Stores not ordering (with "Call" and the days setting) · Collector results. This month /
+  last month / any dates where it applies.
+- **Download CSV** on every report (opens in Excel / Google Sheets; amounts as plain numbers like
+  1234.50; text that looks like a formula is made safe).
+
+**Tests**
+- `npm run test:db` — 358 pgTAP assertions (39 new: admin only, aging buckets + oldest-first +
+  corrections, sales by every grouping incl. profit, weeks start Monday, premix trend, inactive
+  stores + setting, collector results, dashboard counts).
+- `npm test` — 98 unit tests (13 new: CSV format + formula safety, report options, CSV columns).
+- Browser run on a phone-size screen: 41/41 checks (incl. CSV downloads and staff / partner
+  blocked); Phase 5–7 runs still pass (41/41, 37/37, 34/34).
 
 ## Phase 7 — what was built
 **Database** — `supabase/migrations/20261212001200_collections.sql`
@@ -331,14 +365,24 @@
   cash is never part of one. A shortage is saved and shown in red; the alert to admin comes with
   notifications in Phase 9.
 - Phase 7: admin can change the collector only on tasks still "To visit".
+- 2026-12-13 Phase 7 approved.
+- Phase 8: a sale is a delivered order, dated the delivery day. If its charge was corrected away
+  it is left out of sales and of unpaid-by-age (but its packs still count as premix delivered).
+- Phase 8: "Cash expected" on the dashboard = cash staff took (deliveries + collections) not yet
+  handed over.
+- Phase 8: premix trend compares the last 4 full weeks with the 4 before, active stores only.
+- Phase 8: collector results count GCash taken at a collection unless rejected; "already paid"
+  tasks are not counted in the amount to collect.
 
 ## Open questions for the owner
-_(none blocking Phase 8)_
+_(none blocking Phase 9)_
 - GCash recorded by admin counts at once (no second "check" step). OK, or should it also wait?
 - Should a stock-in update the product's cost price? (Currently: no — cost is changed under Products.)
 - Removing/replacing a photo does not delete the old file from storage (small, harmless; can be
   cleaned up later if wanted).
 
-## Next (Phase 8, after approval)
-Dashboard (today's orders, deliveries, collections, cash, GCash to check) and reports:
-receivables aging, sales, consumption trend, inactive partners, collection efficiency; CSV export.
+## Next (Phase 9, after approval)
+Notifications: in-app + web push for partners (order confirmed, out for delivery, payment
+received, reminder the day before collection); in-app for admin (new order, GCash proof uploaded,
+low stock, remittance shortage); SMS provider interface (console provider, off by default).
+Installable PWA; rider / collector offline queue synced with idempotency keys.

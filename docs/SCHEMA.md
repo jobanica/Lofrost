@@ -470,7 +470,12 @@ All `SECURITY DEFINER`, `set search_path = ''`, check caller role first, take `p
 | 7 | `generate_collection_tasks(date)` | pg_cron 6:00 AM Manila (or admin); stores due today or promised today with balance − pending GCash > 0 (Q9, Q10); one task per store per day; amount = balance − pending GCash (done) |
 | 7 | `complete_collection_task(task, result, payment jsonb, reason, promised_date, notes, captured_at, key)` | task's collector or admin; pending only; `paid` → cash (verified + ledger credit, source `collection`) or GCash (pending check) → collected / partial; `paid` with no payment closes a task when nothing is owed; `not_collected` needs a reason, promised date within 60 days (done) |
 | 7 | `record_remittance(staff, expected, remitted, notes, key)` | admin; all the staff member's unremitted cash (delivery + collection); refuses if the expected amount changed; difference saved; payments linked (done) |
-| 8 | `report_receivables_aging`, `report_sales`, `report_consumption_trend`, `report_inactive_partners`, `report_collection_efficiency`, `dashboard_today` | read-only |
+| 8 | `dashboard_today()` | admin; today's counts and amounts (orders, deliveries, collections, cash with staff, GCash to check, inactive stores) (done) |
+| 8 | `report_receivables_aging()` | admin; per owing store: buckets today / 1–7 / 8–14 / 15–30 / 30+ days since delivery, payments applied oldest first, corrected pairs left out (Q14) (done) |
+| 8 | `report_sales(from, to, by)` | admin; by partner / product / day / week / month: orders, qty, sales, cost (`order_item_costs`), gross profit; corrected charges left out (done) |
+| 8 | `report_consumption_trend(weeks)` | admin; premix packs per week per active store, later half vs earlier half (done) |
+| 8 | `report_inactive_partners(days)` | admin; active stores with no non-cancelled order in `app_settings.inactive_partner_days` (done) |
+| 8 | `report_collection_efficiency(from, to)` | admin; per collector: visits, outcomes, reasons, amount due vs collected (done) |
 
 ---
 

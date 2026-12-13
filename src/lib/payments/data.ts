@@ -79,15 +79,6 @@ export async function getPaymentCorrection(paymentId: string): Promise<{ entry_d
   return (data as { entry_date: string; description: string } | null) ?? null;
 }
 
-export async function countPendingGcash(): Promise<number> {
-  const supabase = await createClient();
-  const { count } = await supabase
-    .from("payments")
-    .select("id", { count: "exact", head: true })
-    .eq("status", "pending_verification");
-  return count ?? 0;
-}
-
 export type StatementEntry = {
   id: number;
   entry_date: string;
