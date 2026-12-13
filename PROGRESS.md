@@ -1,7 +1,7 @@
 # LOFROST — Progress
 
 ## Current status
-**Phase 10 — done, waiting for owner review.** All 10 phases are built.
+**All 10 phases done and approved (2026-12-13).** Next: go-live setup (see "Next").
 
 ## Phases
 | # | Phase | Status |
@@ -15,7 +15,7 @@
 | 7 | Collection schedules, auto-generated tasks, collector screen, remittance | Done (approved) |
 | 8 | Dashboard + reports + CSV export | Done (approved) |
 | 9 | Notifications, PWA install, offline queue | Done (approved) |
-| 10 | Hardening: tests for money logic, RLS tests, performance, audit review | **Done — in review** |
+| 10 | Hardening: tests for money logic, RLS tests, performance, audit review | Done (approved) |
 
 ## Phase 10 — what was built
 **Audit review → fixes** — `supabase/migrations/20261212001500_hardening.sql`
@@ -497,6 +497,7 @@ earlier phase runs still pass (Phase 2 31/31, 5: 41/41, 6: 37/37, 7: 34/34, 8: 4
 - Phase 10: indexes were added only where the year simulation showed a need (no speculative ones).
 - Phase 10: no new screens or behaviour; the only visible effect is a clear "not allowed" if
   someone tries to edit a locked field through the API.
+- 2026-12-13 Phase 10 approved. Open questions below were not answered; current behaviour kept.
 
 ## Open questions for the owner
 _(none blocking)_
@@ -511,6 +512,6 @@ _(none blocking)_
   an admin screen to browse it? (Not in the spec, so not built.)
 
 ## Next
-All 10 phases are built. After your review: set the go-live settings (Vercel environment
+All 10 phases are built and approved. To go live: set the go-live settings (Vercel environment
 variables listed under Phase 9, Supabase project, pg_cron), create the real admin login, and
 load your stores, products and staff.
