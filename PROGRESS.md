@@ -523,13 +523,16 @@ Done:
   not need it, but `npm run user:create` does (it reads and inserts `profiles`). Fix: migration
   `20261212001600_service_role_profiles.sql` grants exactly that; the local stub now copies the new
   Supabase defaults, and test 013 checks the server key can read no other table.
-- Vercel project `lofrost` (Next.js, Node 22, functions in `syd1` next to the database) with the
-  non-secret production env vars.
+- Vercel project `lofrost` (Next.js, Node 22, functions in `syd1` next to the database), all 10
+  production env vars set (secrets as Sensitive). **Live at https://lofrost.vercel.app**
+  (production build of `52b56f1`). Checked: login page, logged-out `/admin` goes to login,
+  cron route refuses calls without the secret (401), app manifest, security headers, no runtime
+  errors. (Requests from data-centre machines get Vercel's bot check page; phones pass it.)
 
 Still to do (owner):
-- Vercel: connect GitHub to the Vercel account, then link the repo; paste the generated secrets
-  (+ `SUPABASE_SECRET_KEY` from the Supabase dashboard); set `VAPID_SUBJECT` to the site URL.
-- Supabase Auth settings (README "Production setup" step 2).
+- Vercel → lofrost → Settings → Git: connect the `jobanica/lofrost` repo (production branch
+  `claude/blissful-ptolemy-3x06l9`) so each push deploys by itself. Until then, deploys are started by hand.
+- Supabase: delete the first (replaced) secret key; Auth settings (README "Production setup" step 2).
 - Create the first admin (`npm run user:create`), then load stores, products and staff.
 - Vercel Hobby is for non-commercial use only: move to Pro before running the business on it.
 
